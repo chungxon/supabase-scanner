@@ -14,6 +14,7 @@ Example:
 import argparse
 import base64
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -136,6 +137,128 @@ SENSITIVE_PATTERNS = {
     ],
 }
 
+# Fields that should NEVER be flagged, even if they contain a sensitive pattern substring
+NON_SENSITIVE_FIELDS = [
+    "id",
+    "uuid",
+    "uid",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "modified_at",
+    "created_by",
+    "updated_by",
+    "description",
+    "title",
+    "content",
+    "body",
+    "text",
+    "note",
+    "notes",
+    "name",
+    "label",
+    "slug",
+    "handle",
+    "image",
+    "image_url",
+    "avatar",
+    "avatar_url",
+    "icon",
+    "thumbnail",
+    "photo",
+    "picture",
+    "logo",
+    "banner",
+    "cover",
+    "url",
+    "link",
+    "href",
+    "src",
+    "source",
+    "type",
+    "kind",
+    "category",
+    "status",
+    "state",
+    "role",
+    "count",
+    "total",
+    "amount",
+    "quantity",
+    "size",
+    "color",
+    "colour",
+    "theme",
+    "author",
+    "creator",
+    "owner",
+    "search_vector",
+    "vector",
+    "embedding",
+    "metadata",
+    "meta",
+    "config",
+    "options",
+    "settings",
+    "is_active",
+    "is_deleted",
+    "is_public",
+    "is_verified",
+    "enabled",
+    "disabled",
+    "visible",
+    "hidden",
+    "sort_order",
+    "position",
+    "rank",
+    "priority",
+    "weight",
+    "currency",
+    "language",
+    "locale",
+    "timezone",
+    "example_emails",  # Example/template data
+]
+
+# Regex patterns for detecting sensitive data in actual cell values
+VALUE_PATTERNS = {
+    "EMAIL": {
+        "regex": re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"),
+        "severity": "HIGH",
+        "description": "email address",
+    },
+    "CREDIT_CARD": {
+        "regex": re.compile(r"\b(?:\d{4}[-\s]?){3}\d{4}\b"),
+        "severity": "CRITICAL",
+        "description": "credit card number",
+    },
+    "JWT": {
+        "regex": re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"),
+        "severity": "CRITICAL",
+        "description": "JWT token",
+    },
+    "PHONE": {
+        "regex": re.compile(
+            r"(?:\+\d{1,3}[-.\s]?)?\(?\d{2,4}\)?[-.\s]?\d{3,4}[-.\s]?\d{3,4}"
+        ),
+        "severity": "HIGH",
+        "description": "phone number",
+        "min_digits": 10,  # Minimum digits to avoid false positives on short numbers
+    },
+    "SSN": {
+        "regex": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
+        "severity": "CRITICAL",
+        "description": "SSN",
+    },
+    "IP_ADDRESS": {
+        "regex": re.compile(
+            r"\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b"
+        ),
+        "severity": "MEDIUM",
+        "description": "IP address",
+    },
+}
+
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
 
@@ -248,11 +371,21 @@ def normalize_url(url: str) -> str:
     return url
 
 
+def is_non_sensitive(column_name: str) -> bool:
+    """Check if a column is in the non-sensitive exclusion list."""
+    col_lower = column_name.lower()
+    return col_lower in NON_SENSITIVE_FIELDS
+
+
 def classify_column(column_name: str) -> tuple | None:
     """Check if a column name matches sensitive patterns.
     Uses underscore-delimited word splitting to avoid false positives
     (e.g., 'image' should NOT match 'age').
+    Checks exclusion list first to skip known non-sensitive fields.
     Returns (severity, pattern) or None."""
+    if is_non_sensitive(column_name):
+        return None
+
     col_lower = column_name.lower()
     # Split by underscores to get word segments
     segments = col_lower.split("_")
@@ -267,6 +400,27 @@ def classify_column(column_name: str) -> tuple | None:
                 if segments[i : i + plen] == pattern_parts:
                     return severity, pattern
     return None
+
+
+def scan_value(value) -> list:
+    """Scan a single cell value for sensitive data patterns.
+    Returns list of (pattern_name, severity, description) matches."""
+    if value is None:
+        return []
+    s = str(value)
+    if len(s) < 5:  # Skip very short values
+        return []
+
+    matches = []
+    for name, config in VALUE_PATTERNS.items():
+        if config["regex"].search(s):
+            # Extra validation for phone numbers to reduce false positives
+            if name == "PHONE":
+                digits = re.sub(r"\D", "", s)
+                if len(digits) < config.get("min_digits", 10):
+                    continue
+            matches.append((name, config["severity"], config["description"]))
+    return matches
 
 
 def mask_value(value, severity: str) -> str:
@@ -533,9 +687,10 @@ class SupabaseScanner:
         print_section("3. SENSITIVE DATA EXPOSURE")
 
         total_sensitive = 0
+        total_value_hits = 0
 
         for table in self.tables_found:
-            url = f"{self.base_url}/rest/v1/{table}?select=*&limit=5"
+            url = f"{self.base_url}/rest/v1/{table}?select=*&limit=10"
             status, data, err = api_request(url, self.headers, timeout=10)
 
             if status != 200 or not isinstance(data, list) or len(data) == 0:
@@ -544,28 +699,74 @@ class SupabaseScanner:
             # Get columns from first row
             columns = list(data[0].keys())
             table_sensitives = []
+            value_findings = []  # Findings from scanning actual values
+            cols_already_flagged = set()
 
+            # ── Phase 1: Column name matching ──
             for col in columns:
                 match = classify_column(col)
                 if match:
                     severity, pattern = match
-                    # Get sample values
                     sample_values = [
                         row.get(col) for row in data if row.get(col) is not None
                     ]
                     has_data = len(sample_values) > 0
                     table_sensitives.append(
-                        (col, severity, pattern, has_data, sample_values[:3])
+                        (
+                            col,
+                            severity,
+                            f"column name: {pattern}",
+                            has_data,
+                            sample_values[:3],
+                        )
                     )
+                    cols_already_flagged.add(col)
                     total_sensitive += 1
 
-            if table_sensitives:
+            # ── Phase 2: Data value scanning ──
+            for col in columns:
+                if is_non_sensitive(col):
+                    continue
+                sample_values = [
+                    row.get(col) for row in data if row.get(col) is not None
+                ]
+                if not sample_values:
+                    continue
+
+                # Track unique value pattern matches for this column
+                col_value_matches = {}  # pattern_name -> (severity, description)
+                for val in sample_values[:10]:
+                    for pname, severity, desc in scan_value(val):
+                        if pname not in col_value_matches:
+                            col_value_matches[pname] = (severity, desc)
+
+                if col_value_matches:
+                    for pname, (severity, desc) in col_value_matches.items():
+                        # If column was already flagged by name, just add a note
+                        if col in cols_already_flagged:
+                            continue
+                        value_findings.append(
+                            (
+                                col,
+                                severity,
+                                f"value contains {desc}",
+                                True,
+                                sample_values[:3],
+                            )
+                        )
+                        cols_already_flagged.add(col)
+                        total_value_hits += 1
+                        total_sensitive += 1
+
+            all_findings = table_sensitives + value_findings
+
+            if all_findings:
                 print(f"  {C.BOLD}{C.WHT}Table: {table}{C.RST}")
-                for col, severity, pattern, has_data, samples in table_sensitives:
-                    status_str = f"contains data" if has_data else "empty"
+                for col, severity, reason, has_data, samples in all_findings:
+                    status_str = "contains data" if has_data else "empty"
                     print_finding(
                         severity,
-                        f"Column '{C.BOLD}{col}{C.RST}' (matched: {pattern}) — {status_str}",
+                        f"Column '{C.BOLD}{col}{C.RST}' ({reason}) — {status_str}",
                     )
                     if has_data and samples:
                         masked = [mask_value(v, severity) for v in samples]
@@ -574,19 +775,21 @@ class SupabaseScanner:
                     self.add_finding(
                         severity,
                         "Data Exposure",
-                        f"Table '{table}' column '{col}' ({pattern}) — {'has data' if has_data else 'empty'}",
+                        f"Table '{table}' column '{col}' ({reason}) — {'has data' if has_data else 'empty'}",
                     )
                 print()
 
         if total_sensitive == 0:
-            print_finding(
-                "OK", "No sensitive column patterns detected in accessible tables"
-            )
+            print_finding("OK", "No sensitive data detected in accessible tables")
         else:
             print_finding(
                 "HIGH" if total_sensitive > 5 else "MEDIUM",
                 f"Found {C.BOLD}{total_sensitive}{C.RST} sensitive columns across all tables",
             )
+            if total_value_hits > 0:
+                print_detail(
+                    f"{total_value_hits} detected by scanning actual cell values"
+                )
 
     # ── Row Count & RLS Check ─────────────────────────────────────────────
 
