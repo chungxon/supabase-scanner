@@ -15,7 +15,6 @@ import argparse
 import base64
 import json
 import re
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -301,11 +300,25 @@ def print_detail(message: str):
 
 
 def api_request(
-    url: str, headers: dict, method: str = "GET", timeout: int = 15
-) -> tuple:
+    url: str,
+    headers: dict,
+    method: str = "GET",
+    timeout: int = 15,
+    return_headers: bool = False,
+):
     """
-    Make an HTTP request. Returns (status_code, response_body_dict_or_list, error_string).
+    Make an HTTP request.
+
+    Returns (status_code, response_body_dict_or_list, error_string) by default,
+    or (status_code, body, error_string, response_headers) when return_headers=True.
+    response_headers is an email.message.Message (case-insensitive dict) or None.
     """
+
+    def _result(status, data, err, resp_headers):
+        if return_headers:
+            return status, data, err, resp_headers
+        return status, data, err
+
     try:
         req = urllib.request.Request(url, headers=headers, method=method)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -314,7 +327,7 @@ def api_request(
                 data = json.loads(body)
             except json.JSONDecodeError:
                 data = body
-            return resp.status, data, None
+            return _result(resp.status, data, None, resp.headers)
     except urllib.error.HTTPError as e:
         body = ""
         try:
@@ -325,11 +338,11 @@ def api_request(
             data = json.loads(body)
         except (json.JSONDecodeError, Exception):
             data = body
-        return e.code, data, str(e)
+        return _result(e.code, data, str(e), e.headers)
     except urllib.error.URLError as e:
-        return None, None, str(e.reason)
+        return _result(None, None, str(e.reason), None)
     except Exception as e:
-        return None, None, str(e)
+        return _result(None, None, str(e), None)
 
 
 def decode_jwt(token: str) -> dict | None:
@@ -344,7 +357,8 @@ def decode_jwt(token: str) -> dict | None:
         if padding != 4:
             payload += "=" * padding
         decoded = base64.urlsafe_b64decode(payload)
-        return json.loads(decoded)
+        result = json.loads(decoded)
+        return result if isinstance(result, dict) else None
     except Exception:
         return None
 
@@ -369,6 +383,45 @@ def normalize_url(url: str) -> str:
     if not url.startswith("http"):
         url = "https://" + url
     return url
+
+
+def parse_content_range_count(resp_headers) -> int | None:
+    """Parse the total row count from a PostgREST Content-Range header.
+
+    PostgREST returns counts as 'start-end/total' (e.g. '0-0/1234') or
+    '*/total' when the range is unsatisfiable. Returns the total as an int,
+    or None when it is unknown ('*') or the header is missing/malformed.
+    """
+    if not resp_headers:
+        return None
+    value = resp_headers.get("Content-Range")
+    if not value or "/" not in value:
+        return None
+    total = value.rsplit("/", 1)[-1].strip()
+    if total == "*" or not total.isdigit():
+        return None
+    return int(total)
+
+
+def classify_api_key(token: str) -> tuple:
+    """Classify a Supabase API key.
+
+    Supabase now issues non-JWT keys ('sb_publishable_...', 'sb_secret_...')
+    alongside the legacy JWT anon/service_role keys. Returns (key_type, role)
+    where key_type is 'jwt' or 'new', and role is the effective privilege
+    ('service_role', 'anon', 'authenticated', or a decoded/unknown value).
+    """
+    t = token.strip()
+    if t.startswith("sb_secret_"):
+        # New secret key — full access, equivalent to legacy service_role.
+        return "new", "service_role"
+    if t.startswith("sb_publishable_"):
+        # New publishable key — public, equivalent to legacy anon.
+        return "new", "anon"
+    payload = decode_jwt(t)
+    if payload:
+        return "jwt", payload.get("role", "unknown")
+    return "unknown", "unknown"
 
 
 def is_non_sensitive(column_name: str) -> bool:
@@ -447,7 +500,7 @@ def mask_value(value, severity: str) -> str:
 class SupabaseScanner:
     def __init__(self, url: str, token: str):
         self.base_url = normalize_url(url)
-        self.token = token
+        self.token = token.strip()
         self.headers = {
             "apikey": token,
             "Authorization": f"Bearer {token}",
@@ -457,6 +510,7 @@ class SupabaseScanner:
         self.findings = []  # list of (severity, category, message)
         self.tables_found = []
         self.sensitive_columns_found = []
+        self.key_type, self.role = classify_api_key(token)
 
     def add_finding(self, severity: str, category: str, message: str):
         self.findings.append((severity, category, message))
@@ -464,14 +518,41 @@ class SupabaseScanner:
     # ── JWT Analysis ─────────────────────────────────────────────────────
 
     def analyze_jwt(self):
-        print_section("1. JWT TOKEN ANALYSIS")
+        print_section("1. API KEY ANALYSIS")
+
+        # New-style Supabase keys (sb_publishable_... / sb_secret_...) are not JWTs.
+        if self.key_type == "new":
+            if self.role == "service_role":
+                print_finding(
+                    "CRITICAL",
+                    f"Key type: {C.BOLD}{C.RED}sb_secret_{C.RST} — full access, bypasses RLS!",
+                )
+                print_detail(
+                    "This is a secret key. It should NEVER be exposed publicly."
+                )
+                self.add_finding(
+                    "CRITICAL", "Key", "sb_secret_ key exposed — bypasses RLS"
+                )
+            else:
+                print_finding(
+                    "HIGH",
+                    f"Key type: {C.BOLD}{C.YEL}sb_publishable_{C.RST} — public key",
+                )
+                print_detail("Security depends on properly configured RLS policies.")
+                self.add_finding(
+                    "HIGH", "Key", "sb_publishable_ key exposed — check RLS policies"
+                )
+            print_detail("New-style key has no embedded expiry/claims to analyze.")
+            return
 
         header = decode_jwt_header(self.token)
         payload = decode_jwt(self.token)
 
         if not payload:
-            print_finding("CRITICAL", "Failed to decode JWT — token may be malformed")
-            self.add_finding("CRITICAL", "JWT", "Malformed JWT token")
+            print_finding(
+                "CRITICAL", "Failed to decode key — not a valid JWT or Supabase key"
+            )
+            self.add_finding("CRITICAL", "Key", "Unrecognized / malformed API key")
             return
 
         # Header info
@@ -799,10 +880,7 @@ class SupabaseScanner:
 
         print_section("4. ROW LEVEL SECURITY (RLS) CHECK")
 
-        payload = decode_jwt(self.token)
-        role = payload.get("role", "unknown") if payload else "unknown"
-
-        if role == "service_role":
+        if self.role == "service_role":
             print_finding("CRITICAL", "service_role bypasses ALL RLS policies")
             print_detail(
                 "This scan cannot determine RLS status because service_role ignores it"
@@ -815,46 +893,33 @@ class SupabaseScanner:
             print()
 
         for table in self.tables_found:
+            # A single request with count=exact returns the total row count in the
+            # Content-Range response header (e.g. '0-0/1234'), without fetching rows.
             head = {**self.headers, "Prefer": "count=exact", "Range": "0-0"}
             url = f"{self.base_url}/rest/v1/{table}?select=*"
-            status, data, err = api_request(url, head, timeout=10)
+            status, data, err, resp_headers = api_request(
+                url, head, timeout=10, return_headers=True
+            )
 
-            if status != 200:
+            if status not in (200, 206):
                 print_finding("INFO", f"{table}: inaccessible (HTTP {status})")
                 continue
 
-            # Try to get count from content-range header — not available via urllib easily
-            # Instead, do a count query
-            count_url = f"{self.base_url}/rest/v1/{table}?select=count"
-            head2 = {**self.headers, "Prefer": "count=exact"}
-            status2, data2, err2 = api_request(count_url, head2, timeout=10)
+            count = parse_content_range_count(resp_headers)
 
-            if status2 == 200 and isinstance(data2, list):
-                count = len(data2) if data2 else 0
-                if (
-                    isinstance(data2, list)
-                    and len(data2) > 0
-                    and isinstance(data2[0], dict)
-                ):
-                    count_val = data2[0].get("count", len(data2))
-                    try:
-                        count = int(count_val)
-                    except (ValueError, TypeError):
-                        count = len(data2)
-
-                if count > 1000:
-                    print_finding(
-                        "HIGH",
-                        f"{table}: {C.BOLD}{count:,}{C.RST} rows accessible — likely missing RLS",
-                    )
-                elif count > 0:
-                    print_finding(
-                        "MEDIUM", f"{table}: {C.BOLD}{count:,}{C.RST} row(s) accessible"
-                    )
-                else:
-                    print_finding("OK", f"{table}: 0 rows accessible")
-            else:
+            if count is None:
                 print_finding("INFO", f"{table}: could not determine row count")
+            elif count > 1000:
+                print_finding(
+                    "HIGH",
+                    f"{table}: {C.BOLD}{count:,}{C.RST} rows accessible — likely missing RLS",
+                )
+            elif count > 0:
+                print_finding(
+                    "MEDIUM", f"{table}: {C.BOLD}{count:,}{C.RST} row(s) accessible"
+                )
+            else:
+                print_finding("OK", f"{table}: 0 rows accessible")
 
     # ── Storage Bucket Enumeration ───────────────────────────────────────
 
@@ -888,7 +953,6 @@ class SupabaseScanner:
             for bucket in data:
                 name = bucket.get("name", "?")
                 public = bucket.get("public", False)
-                created = bucket.get("created_at", "?")
 
                 if public:
                     print_finding(
@@ -1054,19 +1118,15 @@ class SupabaseScanner:
 
         # Overall risk
         if critical > 0:
-            risk = "CRITICAL"
             risk_color = C.BG_RED
             risk_msg = "CRITICAL RISK — Immediate action required!"
         elif high > 0:
-            risk = "HIGH"
             risk_color = C.RED
             risk_msg = "HIGH RISK — Significant security issues found"
         elif medium > 0:
-            risk = "MEDIUM"
             risk_color = C.YEL
             risk_msg = "MEDIUM RISK — Review recommended"
         else:
-            risk = "LOW"
             risk_color = C.GRN
             risk_msg = "LOW RISK — No major issues detected"
 
@@ -1097,14 +1157,11 @@ class SupabaseScanner:
         # Recommendations
         print(f"\n  {C.BOLD}Recommendations:{C.RST}")
 
-        payload = decode_jwt(self.token)
-        role = payload.get("role", "unknown") if payload else "unknown"
-
-        if role == "service_role":
+        if self.role == "service_role":
             print(
-                f"  {C.RED}1.{C.RST} Rotate the service_role key IMMEDIATELY if exposed publicly"
+                f"  {C.RED}1.{C.RST} Rotate the full-access key IMMEDIATELY if exposed publicly"
             )
-            print(f"  {C.RED}2.{C.RST} Never use service_role keys in client-side code")
+            print(f"  {C.RED}2.{C.RST} Never use service_role/secret keys in client-side code")
             print(
                 f"  {C.RED}3.{C.RST} Store service_role keys in environment variables server-side only"
             )

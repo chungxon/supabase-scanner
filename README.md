@@ -4,7 +4,7 @@ A Python script to scan your Supabase project for security vulnerabilities, enum
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.10+
 - No external dependencies
 
 ## Usage
@@ -27,7 +27,7 @@ python3 scan.py xxxxx.supabase.co eyJhbGciOiJIUzI1NiIs...
 
 | # | Check | Description |
 |---|-------|-------------|
-| 1 | **JWT Analysis** | Decodes token, checks role (service_role/anon), expiry, algorithm |
+| 1 | **Key Analysis** | Decodes legacy JWT (role, expiry, algorithm) or classifies new `sb_publishable_`/`sb_secret_` keys |
 | 2 | **Table Enumeration** | Discovers accessible tables via OpenAPI spec + brute-force common names |
 | 3 | **Sensitive Data Exposure** | Flags columns matching PII patterns (passwords, emails, SSNs, etc.) |
 | 4 | **RLS Check** | Tests Row Level Security enforcement with row counts |
