@@ -98,18 +98,18 @@ Build later, in this order. Never store a full-access key.
 
 ## 9. Build order (checklist)
 
-- [ ] **0. Commit** pending `scan.py` fixes + `.gitignore` + this doc.
+- [x] **0. Commit** pending `scan.py` fixes + `.gitignore` + this doc.
 - [ ] **1. Spike (~1h):** static page hitting a project we own with each key type, record what the
       browser can and cannot read (REST count header, storage list, auth settings). Decides web scope.
-      NEEDS: one throwaway/owned Supabase project URL + keys.
-- [ ] **2. Monorepo scaffold:** root `package.json` + `pnpm-workspace.yaml` + `tsconfig.base.json`.
-- [ ] **3. `packages/core` foundation:** types + `Finding` model, key classification, column + value
+      NEEDS: one throwaway/owned Supabase project URL + keys. STILL PENDING (needs a project).
+- [x] **2. Monorepo scaffold:** root `package.json` + `pnpm-workspace.yaml` + `tsconfig.base.json`.
+- [x] **3. `packages/core` foundation:** types + `Finding` model, key classification, column + value
       rules as data, ported tests.
-- [ ] **4. `packages/core` checks:** table enumeration + RLS/row-count checks, with recorded fixtures.
-- [ ] **5. `packages/cli`:** JSON output, key from env/stdin, parity check against `scan.py`.
-- [ ] **6. `apps/web`:** single page, publishable key, CSP in place.
-- [ ] **7. `packages/mcp`:** local stdio, findings without raw values.
-- [ ] **8. Remaining checks** (storage, auth) in core, then retire `scan.py`.
+- [x] **4. `packages/core` checks:** table enumeration + RLS/row-count checks (mock-fetch tests).
+- [x] **5. `packages/cli`:** JSON output, key from env/stdin. Parity fixtures against `scan.py` TODO.
+- [x] **6. `apps/web`:** single page, publishable key, CSP in place.
+- [x] **7. `packages/mcp`:** local stdio, findings without raw values.
+- [ ] **8. Remaining checks** (storage, auth, functions, realtime) in core, then retire `scan.py`.
 
 **Thinnest proving slice:** steps 3–6 with only key analysis + one table check, running in both CLI
 and browser from the same core. If that works, the whole shape is proven.
