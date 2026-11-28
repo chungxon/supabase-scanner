@@ -1,0 +1,26 @@
+{
+  "name": "@supabase-scanner/cli",
+  "version": "0.0.0",
+  "description": "Command-line Supabase security scanner.",
+  "type": "module",
+  "bin": {
+    "supabase-scan": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/cli.ts --format esm --clean",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase-scanner/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
