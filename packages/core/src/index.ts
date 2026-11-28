@@ -24,5 +24,14 @@ export { VALUE_PATTERNS, scanValue, luhnValid } from "./rules/values.js";
 export type { ValuePattern, ValueMatch } from "./rules/values.js";
 
 export { maskValue } from "./mask.js";
+export { normalizeUrl, parseContentRangeCount } from "./util.js";
+export { authHeaders, request } from "./http.js";
+export type { HttpResult, RequestOptions } from "./http.js";
 
 export { analyzeKey } from "./checks/analyzeKey.js";
+export { enumerateTables } from "./checks/enumerateTables.js";
+export type { EnumerateResult } from "./checks/enumerateTables.js";
+export { checkRls } from "./checks/rls.js";
+
+export { scanProject } from "./scan.js";
+export type { ScanInput, ScanReport } from "./scan.js";

@@ -1,0 +1,88 @@
+/**
+ * Row Level Security check. For each table, one request with `count=exact`
+ * returns the total row count in the `Content-Range` header without fetching
+ * rows.
+ *
+ * The real signal is: can a public/limited key read rows at all from a table
+ * that should be protected? A service_role key bypasses RLS entirely, so for it
+ * the check cannot assess policies and says so.
+ */
+
+import type { Finding, ScanContext } from "../types.js";
+import { request } from "../http.js";
+import { parseContentRangeCount } from "../util.js";
+
+export async function checkRls(
+  ctx: ScanContext,
+  tables: string[],
+  role: string,
+): Promise<Finding[]> {
+  const findings: Finding[] = [];
+
+  if (role === "service_role") {
+    findings.push({
+      ruleId: "rls.service_role_bypass",
+      severity: "CRITICAL",
+      category: "RLS",
+      title: "service_role bypasses all RLS; policies cannot be assessed",
+      detail: "Re-run with an anon/publishable key to test actual public access.",
+    });
+  }
+
+  const publicKey = role === "anon" || role === "authenticated" || role === "unknown";
+
+  for (const table of tables) {
+    const res = await request(ctx, `/rest/v1/${table}?select=*`, {
+      headers: { Prefer: "count=exact", Range: "0-0" },
+    });
+
+    if (res.status !== 200 && res.status !== 206) {
+      findings.push({
+        ruleId: "rls.table_inaccessible",
+        severity: "OK",
+        category: "RLS",
+        title: `${table}: not readable with this key`,
+        evidence: { status: res.status },
+      });
+      continue;
+    }
+
+    const count = parseContentRangeCount(res.headers?.get("Content-Range") ?? null);
+
+    if (count === null) {
+      findings.push({
+        ruleId: "rls.count_unknown",
+        severity: "INFO",
+        category: "RLS",
+        title: `${table}: readable, row count unknown`,
+      });
+    } else if (count === 0) {
+      findings.push({
+        ruleId: "rls.table_empty_or_protected",
+        severity: "OK",
+        category: "RLS",
+        title: `${table}: 0 rows visible to this key`,
+        evidence: { rows: 0 },
+      });
+    } else if (publicKey) {
+      findings.push({
+        ruleId: "rls.public_read",
+        severity: "HIGH",
+        category: "RLS",
+        title: `${table}: ${count.toLocaleString()} row(s) readable by a public key`,
+        detail: "A public/limited key should not read protected data. Check RLS.",
+        evidence: { rows: count },
+      });
+    } else {
+      findings.push({
+        ruleId: "rls.rows_visible",
+        severity: "MEDIUM",
+        category: "RLS",
+        title: `${table}: ${count.toLocaleString()} row(s) visible to this key`,
+        evidence: { rows: count },
+      });
+    }
+  }
+
+  return findings;
+}
