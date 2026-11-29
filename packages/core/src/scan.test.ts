@@ -231,7 +231,7 @@ describe("scanProject", () => {
     expect([...modes]).toEqual(["error"]);
   });
 
-  it("degrades gracefully when REST is unreachable", async () => {
+  it("reports one target-unreachable finding and skips the rest when the host is down", async () => {
     const fetchImpl: FetchLike = async () => {
       throw new Error("network blocked");
     };
@@ -243,6 +243,10 @@ describe("scanProject", () => {
     expect(report.tables).toEqual([]);
     const rules = report.findings.map((f) => f.ruleId);
     expect(rules).toContain("key.publishable");
-    expect(rules).toContain("tables.rest_unreachable");
+    expect(rules).toContain("scan.target_unreachable");
+    // The per-check "unreachable" noise is collapsed into the one finding.
+    expect(rules).not.toContain("tables.rest_unreachable");
+    expect(rules).not.toContain("storage.unreachable");
+    expect(rules).not.toContain("auth.settings_unreachable");
   });
 });

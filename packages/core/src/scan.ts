@@ -57,6 +57,35 @@ export async function scanProject(input: ScanInput): Promise<ScanReport> {
   findings.push(...analyzeKey(ctx.token));
 
   const enumResult = await enumerateTables(ctx, input.tables);
+
+  // If the base REST endpoint could not be reached, the whole host is
+  // unreachable (wrong URL, or a paused project). Say that once and skip the
+  // remaining network checks instead of repeating "unreachable" for each one.
+  const restUnreachable = enumResult.findings.some(
+    (f) => f.ruleId === "tables.rest_unreachable",
+  );
+  if (restUnreachable) {
+    findings.push(
+      ...enumResult.findings.filter((f) => f.ruleId !== "tables.rest_unreachable"),
+    );
+    findings.push({
+      ruleId: "scan.target_unreachable",
+      severity: "INFO",
+      category: "Scan",
+      title: "Target not reachable, so the scan could not run",
+      detail:
+        "No request reached the host. The project may be paused or the URL may be wrong; the remaining checks were skipped.",
+      evidence: { baseUrl: ctx.baseUrl },
+    });
+    return {
+      baseUrl: ctx.baseUrl,
+      keyInfo,
+      tables: [],
+      findings,
+      overall: highestSeverity(findings),
+    };
+  }
+
   findings.push(...enumResult.findings);
 
   const tables = enumResult.enumerated;
