@@ -1,49 +1,101 @@
 # Supabase Security Scanner
 
-A Python script to scan your Supabase project for security vulnerabilities, enumerates accessible tables, and detects sensitive data exposure automatically.
+Scan a Supabase project you own for exposed keys, missing RLS, and data
+exposure. One detection engine, three surfaces: a CLI, a browser app, and an
+MCP server.
 
-## Requirements
+> Authorized self-audit only. Scan projects you own or are explicitly
+> authorized to test.
 
-- Python 3.8+
-- No external dependencies
+## Layout
 
-## Usage
-
-```bash
-python3 scan.py <supabase-url> <jwt-token>
+```
+packages/core/   Detection engine. Pure TS, fetch injected, runs in Node and the browser.
+packages/cli/    Command-line scanner (supabase-scan).
+packages/mcp/    Local MCP server (stdio) exposing the scan as a tool.
+apps/web/        Vite + React single-page scanner that runs in the browser.
+docs/            Architecture and plan (see SAAS_ARCHITECTURE.md).
 ```
 
-### Examples
+The key never reaches a server: the web app scans entirely in the browser, and
+the CLI/MCP read the key from the local environment, never from the command
+line. Full details and the security model are in
+[`docs/SAAS_ARCHITECTURE.md`](docs/SAAS_ARCHITECTURE.md).
+
+## Develop
+
+Requires Node 22+ and pnpm.
 
 ```bash
-# With full URL
-python3 scan.py https://xxxxx.supabase.co eyJhbGciOiJIUzI1NiIs...
-
-# Without https:// prefix (auto-added)
-python3 scan.py xxxxx.supabase.co eyJhbGciOiJIUzI1NiIs...
+pnpm install
+pnpm -r build       # build in dependency order (core first)
+pnpm -r test        # run all unit tests
+pnpm -r typecheck   # type-check every package
 ```
 
-## What It Scans
+## CLI
 
-| # | Check | Description |
-|---|-------|-------------|
-| 1 | **JWT Analysis** | Decodes token, checks role (service_role/anon), expiry, algorithm |
-| 2 | **Table Enumeration** | Discovers accessible tables via OpenAPI spec + brute-force common names |
-| 3 | **Sensitive Data Exposure** | Flags columns matching PII patterns (passwords, emails, SSNs, etc.) |
-| 4 | **RLS Check** | Tests Row Level Security enforcement with row counts |
-| 5 | **Storage Buckets** | Lists buckets, checks public/private status, enumerates files |
-| 6 | **Auth Endpoints** | Probes admin user lists, audit logs, auth settings |
-| 7 | **Edge Functions** | Enumerates deployed edge functions |
-| 8 | **Realtime** | Checks realtime channel accessibility |
+The key comes from the `SUPABASE_SCAN_KEY` env var or stdin, never from argv.
 
-## Severity Levels
+```bash
+pnpm --filter @supabase-scanner/core build
+pnpm --filter @supabase-scanner/cli build
 
-- 🔴 **CRITICAL** — Immediate action required (e.g., exposed service_role key)
-- 🟣 **HIGH** — Significant security issue (e.g., PII exposure, public buckets)
-- 🟡 **MEDIUM** — Review recommended (e.g., accessible username columns)
-- 🔵 **INFO** — Informational finding
-- 🟢 **OK** — Properly secured
+SUPABASE_SCAN_KEY="sb_publishable_..." node packages/cli/dist/cli.js https://xxxx.supabase.co
+# or
+echo "sb_publishable_..." | node packages/cli/dist/cli.js https://xxxx.supabase.co --json
+# check your own table names too (repeatable, or --tables=a,b)
+SUPABASE_SCAN_KEY="..." node packages/cli/dist/cli.js https://xxxx.supabase.co --tables orders,invoices
+```
+
+Options: `--json`, `--no-color`, `--timeout <ms>` (default 15000), `--tables <a,b>`.
+An unknown option is an error, so a mistyped flag is never read as the key.
+
+Exit codes: `2` if any CRITICAL/HIGH finding, `1` if MEDIUM, `0` otherwise.
+
+## Web
+
+```bash
+pnpm --filter @supabase-scanner/core build
+pnpm --filter @supabase-scanner/web dev      # local dev server
+pnpm --filter @supabase-scanner/web build    # static build in apps/web/dist
+```
+
+The scan runs client-side. The production build ships a strict CSP whose
+`connect-src` is limited to `*.supabase.co`. A full-access key
+(`service_role` / `sb_secret_`) is refused on the web and directed to the CLI.
+
+## MCP
+
+Local stdio server. The key and the project are read from the server's
+`SUPABASE_SCAN_KEY` and `SUPABASE_SCAN_URL` environment, not passed as tool
+arguments, so an agent cannot send the key to another host. A tool call with a
+different `url` is refused. Findings omit raw cell values.
+
+```bash
+pnpm --filter @supabase-scanner/core build
+pnpm --filter @supabase-scanner/mcp build
+# configure your MCP client to run: node packages/mcp/dist/server.js
+# with SUPABASE_SCAN_KEY and SUPABASE_SCAN_URL set in its environment
+```
+
+## What it checks
+
+| Check | Notes |
+|-------|-------|
+| Key analysis | Legacy JWT (role, expiry) or new `sb_publishable_`/`sb_secret_` keys. anon/publishable is INFO, not auto-HIGH. |
+| Table enumeration | OpenAPI spec when the key may read it (service_role only on hosted Supabase). Otherwise a probe by name: common names, your `--tables`, and the real names PostgREST suggests on a miss. A table found with no grant is OK; one the key can query goes to the RLS check. A scan where no probe gets a clear answer (bad key, blocked network) is MEDIUM, not clean. |
+| RLS / row exposure | Exact counts via `Content-Range`; flags a public key able to read rows. |
+| Storage | Lists buckets; flags a public key that can enumerate buckets or list objects, and surfaces public buckets. |
+| Auth | Reads public settings for disabled e-mail/phone confirmation; flags an admin endpoint reachable without `service_role`. |
+
+Every check is role-aware: access a `service_role` key has by design is INFO,
+the same access by a public key is the finding. Edge-function and realtime
+probes from the legacy scanner were dropped on purpose: `/functions/v1/` does
+not list functions (that needs the Management API) and realtime is a WebSocket,
+so those REST probes were false signals.
 
 ## Disclaimer
 
-This tool is intended for **authorized security testing only**. Only scan Supabase projects that you own or have explicit permission to test. Unauthorized scanning may violate terms of service and applicable laws.
+For authorized security testing only. Unauthorized scanning may violate terms of
+service and applicable laws.
