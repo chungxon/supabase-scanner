@@ -39,34 +39,35 @@ supabase-scanner/
 ├─ packages/mcp/      MCP server, local stdio only. Key from server env config, not a tool arg.
 │                     Returns findings WITHOUT raw cell values (no scanned data into agent context).
 ├─ apps/web/          Vite + React, single scan page, static hosting, strict CSP. Publishable/anon key.
-├─ scan.py            Legacy Python CLI. Kept as reference until TS CLI passes parity fixtures, then retired.
 └─ docs/
 ```
+
+The legacy Python `scan.py` was retired once its checks were ported or dropped
+(see sections 4, 5, and step 8).
 
 ## 4. What we reuse vs rebuild
 
 - **Reuse (the IP):** sensitive column/value patterns, key classification, the endpoint list, the
-  masking logic. Ported from `scan.py` into `packages/core` as data + pure functions.
-- **Rebuild (the shell):** everything that mixes `print_*` with logic. In `scan.py` every method
-  prints as it goes and findings are bare tuples. The port splits this into "engine returns
+  masking logic. Ported from the legacy Python scanner into `packages/core` as data + pure functions.
+- **Rebuild (the shell):** everything that mixed `print_*` with logic. In the legacy scanner every
+  method printed as it went and findings were bare tuples. The port split this into "engine returns
   structured findings" + "renderers (CLI text, JSON, web UI) consume them".
 
 ## 5. Detection-quality fixes to carry into core (backlog)
 
-These are real weaknesses in `scan.py` found during review. Fix them during the port, do not copy
-them forward verbatim:
+These were real weaknesses in the legacy scanner found during review. All are resolved in core:
 
-- [ ] anon key alone must NOT be auto-HIGH (anon is public by design) — every scan currently reports
-      at least HIGH, which makes severity meaningless.
-- [ ] "N tables accessible" from the OpenAPI listing means *listed*, not *readable*. Separate
-      "enumerable" from "readable".
-- [ ] ">1000 rows = missing RLS" is a weak signal. Prefer: anon/publishable key able to read rows at
-      all from a table that should be protected.
-- [ ] Credit-card regex needs a Luhn check to cut false positives.
-- [ ] `/functions/v1/` does NOT list edge functions (needs Management API). Either do a real check or
-      drop it. Same scrutiny for the realtime "channels" endpoint (realtime is a WebSocket).
-- [ ] Row count must come from the `Content-Range` response header, not a second `select=count` query
-      (already fixed in scan.py; keep in core).
+- [x] anon key alone must NOT be auto-HIGH (anon is public by design). Fixed: an anon/publishable
+      key is INFO on its own.
+- [x] "N tables accessible" from the OpenAPI listing means *listed*, not *readable*. Fixed:
+      "enumerable" (LOW) is separate from a table the key can actually query (RLS check).
+- [x] ">1000 rows = missing RLS" is a weak signal. Fixed: the signal is a public key able to read
+      rows at all; exact counts come from `Content-Range`.
+- [x] Credit-card regex needs a Luhn check to cut false positives. Fixed.
+- [x] `/functions/v1/` does NOT list edge functions (needs Management API), and realtime is a
+      WebSocket, so the "channels" REST probe is a false signal. DROPPED both rather than ship a
+      misleading check.
+- [x] Row count comes from the `Content-Range` response header, not a second `select=count` query.
 
 ## 6. Security model per surface
 
@@ -114,10 +115,13 @@ Build later, in this order. Never store a full-access key.
 - [x] **3. `packages/core` foundation:** types + `Finding` model, key classification, column + value
       rules as data, ported tests.
 - [x] **4. `packages/core` checks:** table enumeration + RLS/row-count checks (mock-fetch tests).
-- [x] **5. `packages/cli`:** JSON output, key from env/stdin. Parity fixtures against `scan.py` TODO.
+- [x] **5. `packages/cli`:** JSON output, key from env/stdin.
 - [x] **6. `apps/web`:** single page, publishable key, CSP in place.
 - [x] **7. `packages/mcp`:** local stdio, findings without raw values.
-- [ ] **8. Remaining checks** (storage, auth, functions, realtime) in core, then retire `scan.py`.
+- [x] **8. Remaining checks:** storage and auth ported into core with role-aware severity; the
+      functions and realtime REST probes were dropped as false signals (see section 5). The legacy
+      `scan.py` has been retired. A target-unreachable finding now collapses the per-check "could not
+      reach" noise (common when a project is paused) into one line.
 
 **Thinnest proving slice:** steps 3–6 with only key analysis + one table check, running in both CLI
 and browser from the same core. If that works, the whole shape is proven.

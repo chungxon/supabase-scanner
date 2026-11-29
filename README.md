@@ -14,7 +14,6 @@ packages/core/   Detection engine. Pure TS, fetch injected, runs in Node and the
 packages/cli/    Command-line scanner (supabase-scan).
 packages/mcp/    Local MCP server (stdio) exposing the scan as a tool.
 apps/web/        Vite + React single-page scanner that runs in the browser.
-scan.py          Legacy standalone Python scanner (reference, being retired).
 docs/            Architecture and plan (see SAAS_ARCHITECTURE.md).
 ```
 
@@ -87,9 +86,14 @@ pnpm --filter @supabase-scanner/mcp build
 | Key analysis | Legacy JWT (role, expiry) or new `sb_publishable_`/`sb_secret_` keys. anon/publishable is INFO, not auto-HIGH. |
 | Table enumeration | OpenAPI spec when the key may read it (service_role only on hosted Supabase). Otherwise a probe by name: common names, your `--tables`, and the real names PostgREST suggests on a miss. A table found with no grant is OK; one the key can query goes to the RLS check. A scan where no probe gets a clear answer (bad key, blocked network) is MEDIUM, not clean. |
 | RLS / row exposure | Exact counts via `Content-Range`; flags a public key able to read rows. |
+| Storage | Lists buckets; flags a public key that can enumerate buckets or list objects, and surfaces public buckets. |
+| Auth | Reads public settings for disabled e-mail/phone confirmation; flags an admin endpoint reachable without `service_role`. |
 
-Storage, auth, functions, and realtime checks from the legacy Python scanner are
-being ported next (see the plan).
+Every check is role-aware: access a `service_role` key has by design is INFO,
+the same access by a public key is the finding. Edge-function and realtime
+probes from the legacy scanner were dropped on purpose: `/functions/v1/` does
+not list functions (that needs the Management API) and realtime is a WebSocket,
+so those REST probes were false signals.
 
 ## Disclaimer
 
