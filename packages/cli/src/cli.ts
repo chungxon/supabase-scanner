@@ -9,6 +9,7 @@
 import { scanProject, type FetchLike, type ScanReport } from "@supabase-scanner/core";
 import { renderText, renderJson } from "./render.js";
 import { parseArgs } from "./args.js";
+import { readKeyFromStream, STDIN_WAIT_MS } from "./stdin.js";
 
 const KEY_ENV = "SUPABASE_SCAN_KEY";
 
@@ -32,17 +33,11 @@ command line. Scan only projects you own or are authorized to test.
 
 Exit codes: 2 if any CRITICAL/HIGH finding, 1 if MEDIUM, 0 otherwise.`;
 
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString("utf8");
-}
-
 async function resolveToken(): Promise<string | null> {
   const fromEnv = process.env[KEY_ENV];
   if (fromEnv && fromEnv.trim()) return fromEnv.trim();
   if (!process.stdin.isTTY) {
-    const piped = (await readStdin()).trim();
+    const piped = (await readKeyFromStream(process.stdin))?.trim();
     if (piped) return piped;
   }
   return null;
@@ -79,7 +74,8 @@ async function main(): Promise<void> {
   const token = await resolveToken();
   if (!token) {
     process.stderr.write(
-      `No API key. Set ${KEY_ENV} or pipe the key on stdin. See --help.\n`,
+      `No API key. Set ${KEY_ENV} or pipe the key on stdin ` +
+        `(read for up to ${STDIN_WAIT_MS / 1000}s). See --help.\n`,
     );
     process.exit(1);
   }
