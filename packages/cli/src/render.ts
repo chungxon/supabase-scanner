@@ -82,6 +82,10 @@ export function renderText(report: ScanReport, opts: RenderOptions): string {
     );
     lines.push(`${tag} ${f.title}`);
     if (f.detail) lines.push(dim(`           ${f.detail}`));
+    const tables = f.evidence?.tables;
+    if (Array.isArray(tables) && tables.length > 0) {
+      lines.push(dim(`           ${tables.join(", ")}`));
+    }
   }
   lines.push("");
 

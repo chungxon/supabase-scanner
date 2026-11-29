@@ -8,43 +8,9 @@
 
 import { scanProject, type FetchLike, type ScanReport } from "@supabase-scanner/core";
 import { renderText, renderJson } from "./render.js";
+import { parseArgs } from "./args.js";
 
 const KEY_ENV = "SUPABASE_SCAN_KEY";
-
-interface Args {
-  url?: string;
-  json: boolean;
-  color: boolean;
-  timeoutMs: number;
-  help: boolean;
-  strayKey: boolean;
-}
-
-function parseArgs(argv: string[]): Args {
-  const args: Args = {
-    json: false,
-    color: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
-    timeoutMs: 15_000,
-    help: false,
-    strayKey: false,
-  };
-  const positionals: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]!;
-    if (a === "--json") args.json = true;
-    else if (a === "--no-color") args.color = false;
-    else if (a === "--help" || a === "-h") args.help = true;
-    else if (a === "--timeout") {
-      const v = Number(argv[++i]);
-      if (Number.isFinite(v) && v > 0) args.timeoutMs = v;
-    } else positionals.push(a);
-  }
-  args.url = positionals[0];
-  // A second positional that looks like a key was almost certainly the token on
-  // the command line. Refuse to use it and warn.
-  if (positionals.length > 1) args.strayKey = true;
-  return args;
-}
 
 const HELP = `supabase-scan: Supabase security scanner
 
@@ -55,6 +21,9 @@ Usage:
 Options:
   --json         Output the report as JSON.
   --no-color     Disable ANSI colors.
+  --tables <a,b> Also check these tables (repeatable). Public keys cannot
+                 list tables on hosted Supabase, so the scan only finds
+                 common names and the ones error hints reveal.
   --timeout <ms> Per-request timeout (default 15000).
   -h, --help     Show this help.
 
@@ -86,11 +55,18 @@ function exitCodeFor(report: ScanReport): number {
 }
 
 async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseArgs(
+    process.argv.slice(2),
+    Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
+  );
 
   if (args.help || !args.url) {
     process.stdout.write(HELP + "\n");
     process.exit(args.url ? 0 : 1);
+  }
+  if (args.badOption) {
+    process.stderr.write(`Unknown option or missing value: ${args.badOption}. See --help.\n`);
+    process.exit(1);
   }
   if (args.strayKey) {
     process.stderr.write(
@@ -114,6 +90,7 @@ async function main(): Promise<void> {
     fetch: globalThis.fetch as unknown as FetchLike,
     timeoutMs: args.timeoutMs,
     includeSamples: true,
+    tables: args.tables,
   });
 
   process.stdout.write(

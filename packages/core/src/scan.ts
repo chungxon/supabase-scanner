@@ -19,6 +19,8 @@ export interface ScanInput {
   timeoutMs?: number;
   /** Allow masked sample values in findings (CLI/Web yes, MCP no). */
   includeSamples?: boolean;
+  /** Table names to check besides the ones the scan finds on its own. */
+  tables?: string[];
 }
 
 export interface ScanReport {
@@ -52,12 +54,12 @@ export async function scanProject(input: ScanInput): Promise<ScanReport> {
 
   findings.push(...analyzeKey(ctx.token));
 
-  const enumResult = await enumerateTables(ctx);
+  const enumResult = await enumerateTables(ctx, input.tables);
   findings.push(...enumResult.findings);
 
   const tables = enumResult.enumerated;
-  if (tables.length > 0) {
-    findings.push(...(await checkRls(ctx, tables, keyInfo.role)));
+  if (enumResult.toCheck.length > 0) {
+    findings.push(...(await checkRls(ctx, enumResult.toCheck, keyInfo.role)));
   }
 
   return {

@@ -32,9 +32,20 @@ export async function checkRls(
   const publicKey = role === "anon" || role === "authenticated" || role === "unknown";
 
   for (const table of tables) {
-    const res = await request(ctx, `/rest/v1/${table}?select=*`, {
+    const res = await request(ctx, `/rest/v1/${encodeURIComponent(table)}?select=*`, {
       headers: { Prefer: "count=exact", Range: "0-0" },
     });
+
+    if (res.status === null) {
+      findings.push({
+        ruleId: "rls.check_failed",
+        severity: "INFO",
+        category: "RLS",
+        title: `${table}: could not be checked`,
+        detail: res.error,
+      });
+      continue;
+    }
 
     if (res.status !== 200 && res.status !== 206) {
       findings.push({

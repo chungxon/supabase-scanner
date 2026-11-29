@@ -83,6 +83,7 @@ function ReportView({ report }: { report: ScanReport }) {
 export function App() {
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
+  const [tables, setTables] = useState("");
   const [attested, setAttested] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [report, setReport] = useState<ScanReport | null>(null);
@@ -110,6 +111,7 @@ export function App() {
         token: key,
         fetch: window.fetch.bind(window) as unknown as FetchLike,
         includeSamples: true,
+        tables: tables.split(","),
       });
       setReport(result);
       setStatus("done");
@@ -151,6 +153,18 @@ export function App() {
             placeholder="sb_publishable_... or the anon key"
             value={key}
             onChange={(e) => setKey(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+
+        <label className="field">
+          <span>Table names (optional)</span>
+          <input
+            type="text"
+            placeholder="orders, profiles"
+            value={tables}
+            onChange={(e) => setTables(e.target.value)}
             autoComplete="off"
             spellCheck={false}
           />
