@@ -24,7 +24,7 @@ line. Full details and the security model are in
 
 ## Develop
 
-Requires Node 20+ and pnpm.
+Requires Node 22+ and pnpm.
 
 ```bash
 pnpm install

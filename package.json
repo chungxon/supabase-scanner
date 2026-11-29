@@ -1,6 +1,6 @@
 {
   "name": "supabase-scanner-monorepo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Supabase security scanner: one detection engine, usable from CLI, Web, and MCP",
   "scripts": {
@@ -10,6 +10,6 @@
   },
   "packageManager": "pnpm@11.8.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }
