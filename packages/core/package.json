@@ -1,6 +1,7 @@
 {
   "name": "@supabase-scanner/core",
   "version": "0.2.0",
+  "license": "BSD-3-Clause",
   "description": "Detection engine for the Supabase security scanner. Pure, fetch-injected, runs in Node and the browser.",
   "type": "module",
   "main": "./dist/index.js",

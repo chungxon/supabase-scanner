@@ -1,6 +1,7 @@
 {
   "name": "@supabase-scanner/cli",
   "version": "0.2.0",
+  "license": "BSD-3-Clause",
   "description": "Command-line Supabase security scanner.",
   "type": "module",
   "bin": {

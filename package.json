@@ -1,6 +1,7 @@
 {
   "name": "supabase-scanner-monorepo",
   "version": "0.2.0",
+  "license": "BSD-3-Clause",
   "private": true,
   "description": "Supabase security scanner: one detection engine, usable from CLI, Web, and MCP",
   "scripts": {
