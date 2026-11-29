@@ -33,6 +33,24 @@ export function authHeaders(token: string): Record<string, string> {
   };
 }
 
+/** Start of the error text for a refused redirect; scan.ts keys its advice off it. */
+export const REDIRECT_REFUSED = "Redirect refused";
+
+/**
+ * Node's fetch reports a refused redirect as "fetch failed" with the cause
+ * "unexpected redirect". Name it, so it does not read like a network error.
+ * Browsers only say "Failed to fetch", so there the scan gives a general hint.
+ */
+function describeError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  const cause =
+    err instanceof Error && err.cause instanceof Error ? err.cause.message : "";
+  if (/redirect/i.test(message) || /redirect/i.test(cause)) {
+    return `${REDIRECT_REFUSED}: the URL redirects, and the key is never sent on.`;
+  }
+  return message;
+}
+
 /** Perform a request against `ctx.baseUrl + path`, with a timeout. */
 export async function request(
   ctx: ScanContext,
@@ -67,7 +85,7 @@ export async function request(
       status: null,
       data: null,
       headers: null,
-      error: err instanceof Error ? err.message : String(err),
+      error: describeError(err),
     };
   } finally {
     clearTimeout(timer);

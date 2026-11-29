@@ -8,6 +8,7 @@ import type { FetchLike, Finding, ScanContext, Severity } from "./types.js";
 import { SEVERITY_RANK } from "./types.js";
 import { classifyApiKey, type KeyInfo } from "./keys.js";
 import { normalizeUrl } from "./util.js";
+import { REDIRECT_REFUSED } from "./http.js";
 import { analyzeKey } from "./checks/analyzeKey.js";
 import { enumerateTables } from "./checks/enumerateTables.js";
 import { checkRls } from "./checks/rls.js";
@@ -32,6 +33,33 @@ export interface ScanReport {
   findings: Finding[];
   /** Highest severity present, for an at-a-glance risk level. */
   overall: Severity;
+}
+
+function isLocalHost(baseUrl: string): boolean {
+  try {
+    const host = new URL(baseUrl).hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+/** Why the host could not be reached, and what to try. */
+function unreachableDetail(baseUrl: string, error: string | undefined): string {
+  if (error?.startsWith(REDIRECT_REFUSED)) {
+    return (
+      "The URL redirects, and the scan never follows a redirect so the key " +
+      "cannot be sent to another host. Use the final https:// project URL, " +
+      "such as https://<ref>.supabase.co."
+    );
+  }
+  const base =
+    "No request reached the host. The project may be paused or the URL may " +
+    "be wrong; the remaining checks were skipped.";
+  if (baseUrl.startsWith("http://") && !isLocalHost(baseUrl)) {
+    return `${base} An http:// URL usually redirects to https://, which the scan refuses: use https://.`;
+  }
+  return `${base} If the URL redirects (a custom domain), use the final https:// URL.`;
 }
 
 function highestSeverity(findings: Finding[]): Severity {
@@ -61,7 +89,7 @@ export async function scanProject(input: ScanInput): Promise<ScanReport> {
   // If the base REST endpoint could not be reached, the whole host is
   // unreachable (wrong URL, or a paused project). Say that once and skip the
   // remaining network checks instead of repeating "unreachable" for each one.
-  const restUnreachable = enumResult.findings.some(
+  const restUnreachable = enumResult.findings.find(
     (f) => f.ruleId === "tables.rest_unreachable",
   );
   if (restUnreachable) {
@@ -73,8 +101,7 @@ export async function scanProject(input: ScanInput): Promise<ScanReport> {
       severity: "INFO",
       category: "Scan",
       title: "Target not reachable, so the scan could not run",
-      detail:
-        "No request reached the host. The project may be paused or the URL may be wrong; the remaining checks were skipped.",
+      detail: unreachableDetail(ctx.baseUrl, restUnreachable.detail),
       evidence: { baseUrl: ctx.baseUrl },
     });
     return {

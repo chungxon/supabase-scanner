@@ -12,11 +12,14 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
       `ScanInput.includeSamples` is read by nothing. A readable table is
       reported by row count only. Decide: wire them into the RLS check (one
       `limit=1` read per readable table) or drop the option.
-- [ ] **CLI can hang on stdin.** With no `SUPABASE_SCAN_KEY` and stdin an
+- [x] **CLI can hang on stdin.** Fixed 2026-11-29: stdin is read until the
+      first newline, the end, or 5s (`packages/cli/src/stdin.ts`). With no `SUPABASE_SCAN_KEY` and stdin an
       open pipe that never closes (some CI runners, `cmd | supabase-scan`
       with a slow producer), `readStdin` waits forever. Add a timeout or read
       stdin only when it is not a TTY and has data.
-- [ ] **A refused redirect reads like a network error.** With
+- [x] **A refused redirect reads like a network error.** Fixed 2026-11-29:
+      Node's "unexpected redirect" cause is named, and the unreachable finding
+      always says to use the final `https://` URL (browsers give no cause). With
       `redirect: "error"` a 301 (an `http://` URL, a custom domain) shows as
       "fetch failed" / "Failed to fetch". Say that a redirect was refused and
       to use the final `https://` URL.

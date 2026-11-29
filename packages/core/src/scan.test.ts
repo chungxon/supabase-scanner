@@ -249,4 +249,43 @@ describe("scanProject", () => {
     expect(rules).not.toContain("storage.unreachable");
     expect(rules).not.toContain("auth.settings_unreachable");
   });
+
+  const unreachable = (r: { findings: { ruleId: string; detail?: string }[] }) =>
+    r.findings.find((f) => f.ruleId === "scan.target_unreachable")?.detail ?? "";
+
+  it("names a refused redirect instead of a network error", async () => {
+    // Node's fetch shape for redirect: "error" on a 301.
+    const fetchImpl: FetchLike = async () => {
+      throw new TypeError("fetch failed", { cause: new Error("unexpected redirect") });
+    };
+    const report = await scanProject({
+      url: "https://custom-domain.example",
+      token: "sb_publishable_abc",
+      fetch: fetchImpl,
+    });
+    const detail = unreachable(report);
+    expect(detail).toContain("The URL redirects");
+    expect(detail).toContain("https://<ref>.supabase.co");
+    expect(detail).not.toContain("paused");
+  });
+
+  it("hints at https for an http:// URL, but not for a local one", async () => {
+    const fetchImpl: FetchLike = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const remote = await scanProject({
+      url: "http://x.supabase.co",
+      token: "sb_publishable_abc",
+      fetch: fetchImpl,
+    });
+    expect(unreachable(remote)).toContain("use https://");
+
+    const local = await scanProject({
+      url: "http://127.0.0.1:54321",
+      token: "sb_publishable_abc",
+      fetch: fetchImpl,
+    });
+    expect(unreachable(local)).not.toContain("usually redirects");
+    expect(unreachable(local)).toContain("paused");
+  });
 });
