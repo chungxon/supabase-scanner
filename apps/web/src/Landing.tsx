@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const REPO = "https://github.com/chungxon/supabase-scanner";
+const REPO = "https://github.com/sown-oss/supabase-security-scanner";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
