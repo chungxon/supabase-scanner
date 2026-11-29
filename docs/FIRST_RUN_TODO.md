@@ -7,11 +7,16 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
 
 ## Still open
 
-- [ ] **Column and value rules are unused.** `rules/columns.ts` and
-      `rules/values.ts` are tested but no check calls them, and
-      `ScanInput.includeSamples` is read by nothing. A readable table is
-      reported by row count only. Decide: wire them into the RLS check (one
-      `limit=1` read per readable table) or drop the option.
+- [x] **Column and value rules are unused.** Done 2026-11-29: column names
+      come from the OpenAPI spec when it is open, and sensitive ones on a
+      publicly readable table are flagged (`columns.sensitive_readable`). No
+      row is read for it, so a hidden spec means no column check.
+      `includeSamples` was in use after all (masked auth and storage samples).
+      `rules/values.ts` stays exported but unused: it would need row values.
+- [ ] **The RLS count request returns one real row.** `rls.ts` sends
+      `select=*` with `Range: 0-0`, so the body carries row 0 although only the
+      `Content-Range` count is used. Try `HEAD` (or `select=` with no columns)
+      against a live project before switching, then say "no rows are read".
 - [x] **CLI can hang on stdin.** Fixed 2026-11-29: stdin is read until the
       first newline, the end, or 5s (`packages/cli/src/stdin.ts`). With no `SUPABASE_SCAN_KEY` and stdin an
       open pipe that never closes (some CI runners, `cmd | supabase-scan`

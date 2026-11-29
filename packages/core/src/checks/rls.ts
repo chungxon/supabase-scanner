@@ -66,6 +66,7 @@ export async function checkRls(
         severity: "INFO",
         category: "RLS",
         title: `${table}: readable, row count unknown`,
+        evidence: { table },
       });
     } else if (count === 0) {
       findings.push({
@@ -82,7 +83,7 @@ export async function checkRls(
         category: "RLS",
         title: `${table}: ${count.toLocaleString()} row(s) readable by a public key`,
         detail: "A public/limited key should not read protected data. Check RLS.",
-        evidence: { rows: count },
+        evidence: { rows: count, table },
       });
     } else {
       findings.push({

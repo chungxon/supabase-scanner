@@ -8,9 +8,25 @@ describe("classifyColumn", () => {
     expect(classifyColumn("password_hash")?.severity).toBe("CRITICAL");
     expect(classifyColumn("user_email")?.severity).toBe("HIGH");
     expect(classifyColumn("username")?.severity).toBe("MEDIUM");
-    // "ip_address" contains the HIGH segment "address", so it is flagged HIGH,
-    // not MEDIUM. Segment matching cannot tell "ip address" from a postal one.
-    expect(classifyColumn("ip_address")?.severity).toBe("HIGH");
+    // The longer, more specific pattern wins over the HIGH "address".
+    expect(classifyColumn("ip_address")?.severity).toBe("MEDIUM");
+    expect(classifyColumn("home_address")?.severity).toBe("HIGH");
+  });
+
+  it("splits camelCase and kebab-case names into words", () => {
+    expect(classifyColumn("passwordHash")?.severity).toBe("CRITICAL");
+    expect(classifyColumn("apiKey")?.severity).toBe("CRITICAL");
+    expect(classifyColumn("dateOfBirth")?.pattern).toBe("date_of_birth");
+    expect(classifyColumn("phone-number")?.severity).toBe("HIGH");
+    expect(classifyColumn("SSN")?.severity).toBe("CRITICAL");
+    expect(classifyColumn("imageURL")).toBeNull();
+    expect(classifyColumn("createdAt")).toBeNull();
+  });
+
+  it("keeps named tokens CRITICAL but a bare token segment HIGH", () => {
+    expect(classifyColumn("refresh_token")?.severity).toBe("CRITICAL");
+    expect(classifyColumn("accessToken")?.severity).toBe("CRITICAL");
+    expect(classifyColumn("token_type")?.severity).toBe("HIGH");
   });
 
   it("matches on whole word segments, not substrings", () => {

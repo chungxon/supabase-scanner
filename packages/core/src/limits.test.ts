@@ -27,7 +27,8 @@ describe("scanLimits", () => {
   it("says tables were guessed when the spec was hidden", () => {
     const limits = scanLimits(report(["tables.spec_hidden"]));
     expect(limits.slice(0, SCAN_LIMITS.length)).toEqual(SCAN_LIMITS);
-    expect(limits.at(-1)).toContain("common names and names you add");
+    expect(limits.at(-2)).toContain("common names and names you add");
+    expect(limits.at(-1)).toContain("Column names: not checked");
   });
 
   it("only notes the schema when the spec listed every table", () => {

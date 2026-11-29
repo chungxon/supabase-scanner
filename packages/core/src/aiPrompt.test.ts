@@ -105,6 +105,7 @@ describe("formatForAI", () => {
               objects: ["path/to/secret.png"],
               sample: ["masked/secret.png"],
               injected: "LEAK_TOKEN",
+              table: "LEAK_TABLE_FIELD",
             },
           },
         ],
@@ -117,6 +118,7 @@ describe("formatForAI", () => {
       "path/to/secret.png",
       "masked/secret.png",
       "LEAK_TOKEN",
+      "LEAK_TABLE_FIELD",
       "status",
     ]) {
       expect(out).not.toContain(leak);

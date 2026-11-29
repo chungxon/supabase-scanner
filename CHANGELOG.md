@@ -18,6 +18,13 @@
   signed-in access, RPC grants, Edge Function JWT checks, storage writes,
   tables it could not name), so a clean scan does not read as "secure".
   `scanLimits()` in `packages/core`.
+- **Sensitive column names**: when the OpenAPI spec is open, a table a public
+  key can read is checked for column names like `password_hash` or `email`
+  (`columns.sensitive_readable`, up to CRITICAL). Names come from the spec; no
+  row values are read. Names that are not plain identifiers are dropped.
+- Column rules match camelCase and kebab-case names (`passwordHash`), and the
+  most specific pattern wins (`ip_address` is MEDIUM, not HIGH). A bare
+  `token` column is HIGH; named tokens (`refresh_token`) stay CRITICAL.
 
 ### Fixed
 
@@ -29,6 +36,7 @@
 - A refused redirect (an `http://` URL, a custom domain) now says so and asks
   for the final `https://` URL, instead of reading like a network error.
 - **Web**: the CSP meta tag now comes first in `<head>`, before any script.
+- **MCP**: the server reports its real version instead of `0.0.0`.
 
 ## 0.2.0 (2026-11-29)
 

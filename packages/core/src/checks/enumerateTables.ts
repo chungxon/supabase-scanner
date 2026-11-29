@@ -50,6 +50,8 @@ export interface EnumerateResult {
   /** Tables to hand to the RLS check (the key can query them). */
   toCheck: string[];
   findings: Finding[];
+  /** Column names per table, from the OpenAPI spec when it is open. */
+  columns?: Record<string, string[]>;
 }
 
 function tablesFromOpenApi(data: unknown): string[] {
@@ -66,6 +68,30 @@ function tablesFromOpenApi(data: unknown): string[] {
       .filter((name) => name.length > 0 && !name.startsWith("rpc/"));
   }
   return [];
+}
+
+// A spec is server-controlled text: keep plain names only, so no control
+// characters or prose reach a terminal or an AI prompt.
+const COLUMN_NAME = /^[A-Za-z_][A-Za-z0-9_$-]{0,62}$/;
+const MAX_COLUMNS_PER_TABLE = 300;
+
+/** Column names per table from the spec's `definitions.<table>.properties`. */
+export function columnsFromOpenApi(data: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!data || typeof data !== "object") return out;
+  const definitions = (data as Record<string, unknown>).definitions;
+  if (!definitions || typeof definitions !== "object") return out;
+  for (const [table, def] of Object.entries(definitions as Record<string, unknown>)) {
+    const props = def && typeof def === "object"
+      ? (def as Record<string, unknown>).properties
+      : undefined;
+    if (props && typeof props === "object") {
+      out[table] = Object.keys(props)
+        .filter((name) => COLUMN_NAME.test(name))
+        .slice(0, MAX_COLUMNS_PER_TABLE);
+    }
+  }
+  return out;
 }
 
 function field(data: unknown, name: string): string | undefined {
@@ -309,8 +335,9 @@ export async function enumerateTables(
     // The caller's names the spec does not list: probed, so a typo is not
     // reported as a protected table.
     const unlisted = extra.filter((t) => !fromSpec.includes(t));
+    const columns = columnsFromOpenApi(res.data);
     if (unlisted.length === 0) {
-      return { enumerated: fromSpec, toCheck: fromSpec, findings };
+      return { enumerated: fromSpec, toCheck: fromSpec, findings, columns };
     }
     const result = await probe(ctx, unlisted, []);
     findings.push(...probeFindings(result, answeredCount(result)));
@@ -318,6 +345,7 @@ export async function enumerateTables(
       enumerated: [...fromSpec, ...result.readable, ...result.denied],
       toCheck: [...fromSpec, ...result.readable],
       findings,
+      columns,
     };
   }
 

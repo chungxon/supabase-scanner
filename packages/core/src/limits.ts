@@ -20,6 +20,7 @@ export const SCAN_LIMITS: readonly string[] = [
 const TABLES_LISTED = "Tables: only the public schema is checked.";
 const TABLES_GUESSED =
   "Tables: only common names and names you add, in the public schema, are checked.";
+const COLUMNS_HIDDEN = "Column names: not checked, since the API spec is hidden.";
 
 /** The limits to show for a report: none when the target was never reached. */
 export function scanLimits(report: ScanReport): readonly string[] {
@@ -27,6 +28,8 @@ export function scanLimits(report: ScanReport): readonly string[] {
   if (rules.has("scan.target_unreachable")) return [];
   // With the OpenAPI spec open, every public table was listed; otherwise the
   // scan could only probe names it guessed or was given.
-  const tables = rules.has("tables.enumerable") ? TABLES_LISTED : TABLES_GUESSED;
-  return [...SCAN_LIMITS, tables];
+  // Column names come only from the spec, so a hidden spec means no column check.
+  return rules.has("tables.enumerable")
+    ? [...SCAN_LIMITS, TABLES_LISTED]
+    : [...SCAN_LIMITS, TABLES_GUESSED, COLUMNS_HIDDEN];
 }

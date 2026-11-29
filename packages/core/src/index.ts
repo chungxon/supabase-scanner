@@ -29,9 +29,14 @@ export { authHeaders, request } from "./http.js";
 export type { HttpResult, RequestOptions } from "./http.js";
 
 export { analyzeKey } from "./checks/analyzeKey.js";
-export { enumerateTables, cleanTableNames } from "./checks/enumerateTables.js";
+export {
+  enumerateTables,
+  cleanTableNames,
+  columnsFromOpenApi,
+} from "./checks/enumerateTables.js";
 export type { EnumerateResult } from "./checks/enumerateTables.js";
 export { checkRls } from "./checks/rls.js";
+export { checkColumns } from "./checks/columns.js";
 export { checkStorage } from "./checks/storage.js";
 export { checkAuth } from "./checks/auth.js";
 
