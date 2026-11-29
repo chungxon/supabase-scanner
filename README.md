@@ -45,7 +45,12 @@ pnpm --filter @supabase-scanner/cli build
 SUPABASE_SCAN_KEY="sb_publishable_..." node packages/cli/dist/cli.js https://xxxx.supabase.co
 # or
 echo "sb_publishable_..." | node packages/cli/dist/cli.js https://xxxx.supabase.co --json
+# check your own table names too (repeatable, or --tables=a,b)
+SUPABASE_SCAN_KEY="..." node packages/cli/dist/cli.js https://xxxx.supabase.co --tables orders,invoices
 ```
+
+Options: `--json`, `--no-color`, `--timeout <ms>` (default 15000), `--tables <a,b>`.
+An unknown option is an error, so a mistyped flag is never read as the key.
 
 Exit codes: `2` if any CRITICAL/HIGH finding, `1` if MEDIUM, `0` otherwise.
 
@@ -80,7 +85,7 @@ pnpm --filter @supabase-scanner/mcp build
 | Check | Notes |
 |-------|-------|
 | Key analysis | Legacy JWT (role, expiry) or new `sb_publishable_`/`sb_secret_` keys. anon/publishable is INFO, not auto-HIGH. |
-| Table enumeration | OpenAPI spec + common-name probe. Distinguishes "listed" from "readable". |
+| Table enumeration | OpenAPI spec when the key may read it (service_role only on hosted Supabase). Otherwise a probe by name: common names, your `--tables`, and the real names PostgREST suggests on a miss. A table found with no grant is OK; one the key can query goes to the RLS check. A scan where no probe gets a clear answer (bad key, blocked network) is MEDIUM, not clean. |
 | RLS / row exposure | Exact counts via `Content-Range`; flags a public key able to read rows. |
 
 Storage, auth, functions, and realtime checks from the legacy Python scanner are

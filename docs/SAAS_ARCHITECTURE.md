@@ -102,6 +102,14 @@ Build later, in this order. Never store a full-access key.
 - [ ] **1. Spike (~1h):** static page hitting a project we own with each key type, record what the
       browser can and cannot read (REST count header, storage list, auth settings). Decides web scope.
       NEEDS: one throwaway/owned Supabase project URL + keys. STILL PENDING (needs a project).
+      Partly answered from Node on 2026-11-29 (hosted project, legacy anon key; browser CORS not
+      tested yet):
+      - `GET /rest/v1/` (OpenAPI) is 401 "Only the service_role API key can be used for this
+        endpoint". A public key cannot list tables, so the probe by name is the normal path.
+      - A table with no grant answers 401 + code `42501`; a missing one 404 + `PGRST205`, whose
+        hint names the closest real table. Following hints found 10 of 13 tables with no names
+        given.
+      - Not visible to a public key: RPC grants, `verify_jwt` on functions, storage policies.
 - [x] **2. Monorepo scaffold:** root `package.json` + `pnpm-workspace.yaml` + `tsconfig.base.json`.
 - [x] **3. `packages/core` foundation:** types + `Finding` model, key classification, column + value
       rules as data, ported tests.
