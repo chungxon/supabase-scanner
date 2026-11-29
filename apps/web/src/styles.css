@@ -222,3 +222,42 @@ a.scan { text-decoration: none; display: inline-block; }
 }
 .lcard-title { font-weight: 600; margin-bottom: 6px; }
 .lcard p { margin: 0; }
+
+/* AI export block on the report */
+.ai-export {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.ai-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.ai-head p { margin: 2px 0 0; max-width: 46ch; }
+.ai-head .scan { align-self: center; white-space: nowrap; }
+
+.link-btn {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+.ai-preview {
+  margin: 12px 0 0;
+  padding: 14px;
+  max-height: 320px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

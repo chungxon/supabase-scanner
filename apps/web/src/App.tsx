@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   scanProject,
   classifyApiKey,
+  formatForAI,
   SEVERITY_RANK,
   type FetchLike,
   type Finding,
@@ -15,6 +16,44 @@ const SEVERITIES: Severity[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "OK
 
 function SeverityChip({ severity }: { severity: Severity }) {
   return <span className={`chip sev-${severity}`}>{severity}</span>;
+}
+
+function AiExport({ report }: { report: ScanReport }) {
+  const prompt = useMemo(() => formatForAI(report), [report]);
+  const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard blocked: reveal the text so the user can select and copy it.
+      setOpen(true);
+    }
+  }
+
+  return (
+    <section className="ai-export">
+      <div className="ai-head">
+        <div>
+          <div className="finding-title">Get fixes from an AI</div>
+          <p className="muted small">
+            Copy a findings-only analysis to paste into ChatGPT, Claude, or any
+            assistant. No key, e-mails, or row contents are included.
+          </p>
+        </div>
+        <button className="scan" onClick={copy}>
+          {copied ? "Copied ✓" : "Copy for AI"}
+        </button>
+      </div>
+      <button className="link-btn small" onClick={() => setOpen((o) => !o)}>
+        {open ? "Hide preview" : "Preview"}
+      </button>
+      {open && <pre className="ai-preview">{prompt}</pre>}
+    </section>
+  );
 }
 
 function ReportView({ report }: { report: ScanReport }) {
@@ -76,6 +115,8 @@ function ReportView({ report }: { report: ScanReport }) {
           </li>
         ))}
       </ul>
+
+      <AiExport report={report} />
     </section>
   );
 }
