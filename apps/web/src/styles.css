@@ -20,12 +20,16 @@
   --warn-border: #fca5a5;
   --warn-text: #991b1b;
 
+  color-scheme: light;
   --radius: 10px;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* Dark follows the OS unless the user picked a theme (data-theme on <html>).
+   The two dark blocks below must stay identical: edit both together. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #1c1c1c;
     --surface: #232323;
     --border: #2e2e2e;
@@ -40,6 +44,21 @@
   }
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1c1c;
+  --surface: #232323;
+  --border: #2e2e2e;
+  --text: #ededed;
+  --muted: #a0a0a0;
+  --accent: #3ecf8e;
+  --link: #3ecf8e;
+
+  --warn-bg: #2a1416;
+  --warn-border: #7f1d1d;
+  --warn-text: #fca5a5;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -51,10 +70,27 @@ body {
 }
 
 .app {
+  position: relative;
   max-width: 760px;
   margin: 0 auto;
   padding: 48px 16px 80px;
 }
+
+.theme-toggle {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--link); }
+.theme-toggle:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
 .hero h1 { margin: 0 0 8px; font-size: 1.6rem; }
 .muted { color: var(--muted); }

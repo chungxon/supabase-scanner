@@ -9,6 +9,7 @@ import {
   type ScanReport,
   type Severity,
 } from "@supabase-scanner/core";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Status = "idle" | "scanning" | "done" | "error";
 
@@ -164,6 +165,7 @@ export function App() {
 
   return (
     <main className="app">
+      <ThemeToggle />
       <header className="hero">
         <p className="small">
           <a href="./">← Home</a>

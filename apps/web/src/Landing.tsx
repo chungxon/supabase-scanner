@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 const REPO = "https://github.com/sown-oss/supabase-security-scanner";
 
@@ -14,6 +15,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 export function Landing() {
   return (
     <main className="app landing">
+      <ThemeToggle />
       <header className="lhero">
         <h1>Supabase Security Scanner</h1>
         <p className="lead muted">
