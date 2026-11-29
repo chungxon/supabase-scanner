@@ -10,6 +10,7 @@
  * Run over stdio only; do not host this.
  */
 
+import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -19,9 +20,14 @@ import { resolveTarget, URL_ENV } from "./target.js";
 
 const KEY_ENV = "SUPABASE_SCAN_KEY";
 
+// package.json sits one level up from both src/ and dist/.
+const { version } = createRequire(import.meta.url)("../package.json") as {
+  version: string;
+};
+
 const server = new McpServer({
   name: "supabase-scanner",
-  version: "0.0.0",
+  version,
 });
 
 server.registerTool(
