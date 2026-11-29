@@ -100,11 +100,14 @@ Build later, in this order. Never store a full-access key.
 ## 9. Build order (checklist)
 
 - [x] **0. Commit** pending `scan.py` fixes + `.gitignore` + this doc.
-- [ ] **1. Spike (~1h):** static page hitting a project we own with each key type, record what the
+- [x] **1. Spike:** static page hitting a project we own with each key type, record what the
       browser can and cannot read (REST count header, storage list, auth settings). Decides web scope.
-      NEEDS: one throwaway/owned Supabase project URL + keys. STILL PENDING (needs a project).
-      Partly answered from Node on 2026-11-29 (hosted project, legacy anon key; browser CORS not
-      tested yet):
+      DONE on 2026-11-29, from the browser (Claude in Chrome) against two owned projects with their
+      anon / `sb_publishable_` keys. No CORS block on REST (probe + hints), `/auth/v1/settings`, the
+      storage bucket list, or the admin endpoints, so the web scan runs fully client-side. With a real
+      public key every table reported "no access" (RLS held), so the anon-key scan is a true RLS pass,
+      unlike a service_role scan that bypasses RLS and reads every table as visible. Earlier findings
+      from Node (hosted project, legacy anon key):
       - `GET /rest/v1/` (OpenAPI) is 401 "Only the service_role API key can be used for this
         endpoint". A public key cannot list tables, so the probe by name is the normal path.
       - A table with no grant answers 401 + code `42501`; a missing one 404 + `PGRST205`, whose
