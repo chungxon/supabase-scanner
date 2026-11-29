@@ -37,3 +37,5 @@ export { checkAuth } from "./checks/auth.js";
 
 export { scanProject } from "./scan.js";
 export type { ScanInput, ScanReport } from "./scan.js";
+
+export { formatForAI } from "./aiPrompt.js";
