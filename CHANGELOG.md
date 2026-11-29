@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.1.0 — 2026-11-29
+## 0.2.0 (2026-11-29)
+
+### Added
+
+- **AI remediation prompt**: `formatForAI()` in `packages/core` turns a scan into
+  a findings-only Markdown prompt to paste into any AI for concrete fixes (RLS
+  SQL, dashboard settings, auth config). Secret-safe by construction: the report
+  holds no API key, only an allowlist of evidence fields is rendered (never
+  `sample` values such as masked e-mails or object names), and the target is
+  reduced to its origin.
+- **Web**: a "Copy for AI" button with a preview on the report, next to the
+  findings.
+
+## 0.1.0 (2026-11-29)
 
 First release. One detection engine, three surfaces.
 
