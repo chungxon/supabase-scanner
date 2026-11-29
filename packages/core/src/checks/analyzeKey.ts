@@ -84,6 +84,11 @@ export function analyzeKey(token: string): Finding[] {
     });
   }
 
+  // An anon key is public by design and lives as long as the project's JWT
+  // secret (legacy ones are issued for about 10 years), so its expiry is not a
+  // risk. Expiry only matters for keys that carry privilege.
+  if (role === "anon") return findings;
+
   const exp = typeof payload.exp === "number" ? payload.exp : undefined;
   if (exp === undefined) {
     findings.push({
