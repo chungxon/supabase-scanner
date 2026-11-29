@@ -46,6 +46,7 @@ export default defineConfig({
         // so no client-side router or 404 fallback is needed on static hosting.
         main: resolve(root, "index.html"),
         app: resolve(root, "app.html"),
+        privacy: resolve(root, "privacy.html"),
       },
     },
   },

@@ -173,8 +173,8 @@ export function App() {
         <h1>Supabase Security Scanner</h1>
         <p className="muted">
           Scan a project you own for exposed keys, missing RLS, and data
-          exposure. The scan runs in your browser. Your key never leaves it and
-          never reaches any server.
+          exposure. The scan runs in your browser. Your key goes only to your
+          Supabase project, never to us.
         </p>
       </header>
 
@@ -245,7 +245,8 @@ export function App() {
       {report && <ReportView report={report} />}
 
       <footer className="muted small">
-        Open source. No analytics on this page. Connects only to Supabase.
+        Open source. No analytics on this page. Connects only to Supabase. ·{" "}
+        <a href="privacy.html">Privacy & Terms</a>
       </footer>
     </main>
   );

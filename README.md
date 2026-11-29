@@ -17,7 +17,8 @@ apps/web/        Vite + React single-page scanner that runs in the browser.
 docs/            Architecture and plan (see SAAS_ARCHITECTURE.md).
 ```
 
-The key never reaches a server: the web app scans entirely in the browser, and
+The key goes only to the Supabase project you scan, never to a server of ours:
+the web app scans entirely in the browser, and
 the CLI/MCP read the key from the local environment, never from the command
 line. Full details and the security model are in
 [`docs/SAAS_ARCHITECTURE.md`](docs/SAAS_ARCHITECTURE.md).

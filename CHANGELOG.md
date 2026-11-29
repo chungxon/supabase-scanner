@@ -11,6 +11,15 @@
 
 - **Web**: a light / dark theme button on both pages. The first visit follows
   the OS; a pick is remembered and applied before first paint.
+- **Web**: a Privacy & Terms page, linked from every footer.
+- `SECURITY.md` for private vulnerability reports, and a `license` field in
+  every `package.json`.
+
+### Fixed
+
+- The "key never reaches any server" wording was inexact: the key goes to the
+  Supabase project being scanned. The web pages and README now say "only to
+  your own project, never to us".
 
 ## 0.2.0 (2026-11-29)
 

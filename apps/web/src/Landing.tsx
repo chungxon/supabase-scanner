@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { ThemeToggle } from "./ThemeToggle";
-
-const REPO = "https://github.com/sown-oss/supabase-security-scanner";
+import { REPO } from "./links";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -20,8 +19,8 @@ export function Landing() {
         <h1>Supabase Security Scanner</h1>
         <p className="lead muted">
           Find exposed keys, missing RLS, and data exposure in a Supabase
-          project you own. The scan runs in your browser; your key never leaves
-          it.
+          project you own. The scan runs in your browser; your key goes only to
+          your own project.
         </p>
         <div className="cta-row">
           <a className="scan" href="app.html">
@@ -34,9 +33,9 @@ export function Landing() {
       </header>
 
       <section className="lsection">
-        <h2>Your key never leaves the browser</h2>
+        <h2>Your key stays with you</h2>
         <ul className="promise">
-          <li>The scan runs fully client-side. No key, no data, reaches any server.</li>
+          <li>The scan runs fully client-side. Nothing reaches a server except your own project.</li>
           <li>A strict CSP limits the page to Supabase hosts. No third-party scripts, no analytics.</li>
           <li>Open source, so the promise is checkable.</li>
           <li>Full-access keys (service_role / sb_secret_) are refused here; use the CLI.</li>
@@ -90,7 +89,8 @@ export function Landing() {
         authorized to test. ·{" "}
         <a href={REPO} target="_blank" rel="noreferrer">
           Source
-        </a>
+        </a>{" "}
+        · <a href="privacy.html">Privacy & Terms</a>
       </footer>
     </main>
   );
