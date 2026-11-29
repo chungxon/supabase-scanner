@@ -38,4 +38,10 @@ describe("parseArgs", () => {
     expect(a.badOption).toBe("--timeout");
     expect(a.json).toBe(true);
   });
+
+  it("reads --version and -v without a url", () => {
+    expect(parseArgs(["--version"], false).version).toBe(true);
+    expect(parseArgs(["-v"], false).version).toBe(true);
+    expect(parseArgs(["u"], false).version).toBe(false);
+  });
 });

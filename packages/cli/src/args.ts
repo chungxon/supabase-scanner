@@ -7,6 +7,7 @@ export interface Args {
   timeoutMs: number;
   tables: string[];
   help: boolean;
+  version: boolean;
   /** A second positional: almost certainly the key typed on the command line. */
   strayKey: boolean;
   /** An option this CLI does not know, or one missing its value. */
@@ -20,6 +21,7 @@ export function parseArgs(argv: string[], colorDefault: boolean): Args {
     timeoutMs: 15_000,
     tables: [],
     help: false,
+    version: false,
     strayKey: false,
   };
   const positionals: string[] = [];
@@ -34,6 +36,7 @@ export function parseArgs(argv: string[], colorDefault: boolean): Args {
     } else if (a === "--json") args.json = true;
     else if (a === "--no-color") args.color = false;
     else if (a === "--help" || a === "-h") args.help = true;
+    else if (a === "--version" || a === "-v") args.version = true;
     else if (a === "--timeout" || a === "--tables") {
       const value = inline ?? argv[++i];
       if (value === undefined || value === "" || (inline === undefined && value.startsWith("-"))) {

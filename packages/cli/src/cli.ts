@@ -6,12 +6,18 @@
  * never from the command line (argv lands in shell history and `ps`).
  */
 
+import { createRequire } from "node:module";
 import { scanProject, type FetchLike, type ScanReport } from "@supabase-scanner/core";
 import { renderText, renderJson } from "./render.js";
 import { parseArgs } from "./args.js";
 import { readKeyFromStream, STDIN_WAIT_MS } from "./stdin.js";
 
 const KEY_ENV = "SUPABASE_SCAN_KEY";
+
+// package.json sits one level up from both src/ and dist/.
+const { version } = createRequire(import.meta.url)("../package.json") as {
+  version: string;
+};
 
 const HELP = `supabase-scan: Supabase security scanner
 
@@ -26,6 +32,7 @@ Options:
                  list tables on hosted Supabase, so the scan only finds
                  common names and the ones error hints reveal.
   --timeout <ms> Per-request timeout (default 15000).
+  -v, --version  Show the version.
   -h, --help     Show this help.
 
 The API key is taken from the ${KEY_ENV} env var or from stdin, never from the
@@ -55,6 +62,10 @@ async function main(): Promise<void> {
     Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
   );
 
+  if (args.version) {
+    process.stdout.write(`${version}\n`);
+    process.exit(0);
+  }
   if (args.help || !args.url) {
     process.stdout.write(HELP + "\n");
     process.exit(args.url ? 0 : 1);

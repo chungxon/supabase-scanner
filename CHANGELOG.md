@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **CLI**: `--version` / `-v` prints the version.
+
 ## 0.3.0 (2026-11-29)
 
 ### Changed

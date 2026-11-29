@@ -17,6 +17,12 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
       `select=*` with `Range: 0-0`, so the body carries row 0 although only the
       `Content-Range` count is used. Try `HEAD` (or `select=` with no columns)
       against a live project before switching, then say "no rows are read".
+      Lead: supabase-js `select("*", { count: "exact", head: true })` sends
+      `HEAD`, so hosted Supabase should allow it from browsers too. Not
+      switched blind on 2026-11-29: if `HEAD` misbehaves anywhere, an exposed
+      table would read as "not readable". Check with an owned project's anon
+      key that `HEAD` returns 200/206 with `Content-Range` for a readable
+      table and 401 for a denied one (CLI and web), then switch `rls.ts`.
 - [x] **CLI can hang on stdin.** Fixed 2026-11-29: stdin is read until the
       first newline, the end, or 5s (`packages/cli/src/stdin.ts`). With no `SUPABASE_SCAN_KEY` and stdin an
       open pipe that never closes (some CI runners, `cmd | supabase-scan`
