@@ -63,14 +63,16 @@ The scan runs client-side. The production build ships a strict CSP whose
 
 ## MCP
 
-Local stdio server. The key is read from the server's `SUPABASE_SCAN_KEY`
-environment, not passed as a tool argument, and findings omit raw cell values.
+Local stdio server. The key and the project are read from the server's
+`SUPABASE_SCAN_KEY` and `SUPABASE_SCAN_URL` environment, not passed as tool
+arguments, so an agent cannot send the key to another host. A tool call with a
+different `url` is refused. Findings omit raw cell values.
 
 ```bash
 pnpm --filter @supabase-scanner/core build
 pnpm --filter @supabase-scanner/mcp build
 # configure your MCP client to run: node packages/mcp/dist/server.js
-# with SUPABASE_SCAN_KEY set in its environment
+# with SUPABASE_SCAN_KEY and SUPABASE_SCAN_URL set in its environment
 ```
 
 ## What it checks

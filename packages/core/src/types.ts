@@ -39,6 +39,7 @@ export type FetchLike = (
     headers?: Record<string, string>;
     body?: string;
     signal?: AbortSignal;
+    redirect?: "error" | "follow" | "manual";
   },
 ) => Promise<{
   status: number;

@@ -4,7 +4,9 @@
  *
  * Design (deliberate): the API key is read from this server's SUPABASE_SCAN_KEY
  * environment variable, not passed as a tool argument, so the key never flows
- * through an agent's context. Findings are returned without raw cell values.
+ * through an agent's context. The project URL comes from SUPABASE_SCAN_URL for
+ * the same reason: the agent cannot point the key at another host. Findings are
+ * returned without raw cell values.
  * Run over stdio only; do not host this.
  */
 
@@ -13,6 +15,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { scanProject, type FetchLike } from "@supabase-scanner/core";
 import { summarize } from "./summarize.js";
+import { resolveTarget, URL_ENV } from "./target.js";
 
 const KEY_ENV = "SUPABASE_SCAN_KEY";
 
@@ -27,16 +30,30 @@ server.registerTool(
     title: "Scan a Supabase project",
     description:
       "Security-scan a Supabase project you own or are authorized to test: " +
-      "key analysis, table enumeration, and RLS/row-exposure checks. The API " +
-      `key is read from this server's ${KEY_ENV} environment variable, not ` +
-      "passed here. Findings never include raw cell values.",
+      "key analysis, table enumeration, and RLS/row-exposure checks. The " +
+      `project and API key are set by this server's ${URL_ENV} and ${KEY_ENV} ` +
+      "environment variables, not passed here. Findings never include raw " +
+      "cell values.",
     inputSchema: {
       url: z
         .string()
-        .describe("Supabase project URL, e.g. https://xxxx.supabase.co"),
+        .optional()
+        .describe(`Optional. Must match ${URL_ENV}; any other host is refused.`),
+      tables: z
+        .array(z.string().max(63))
+        .max(200)
+        .optional()
+        .describe("Table names to check besides the ones the scan finds."),
     },
   },
-  async ({ url }) => {
+  async ({ url, tables }) => {
+    const target = resolveTarget(process.env[URL_ENV], url);
+    if ("error" in target) {
+      return {
+        isError: true,
+        content: [{ type: "text" as const, text: target.error }],
+      };
+    }
     const token = process.env[KEY_ENV]?.trim();
     if (!token) {
       return {
@@ -51,8 +68,9 @@ server.registerTool(
     }
 
     const report = await scanProject({
-      url,
+      url: target.url,
       token,
+      tables,
       fetch: globalThis.fetch as unknown as FetchLike,
       includeSamples: false,
     });

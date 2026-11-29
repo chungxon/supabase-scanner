@@ -221,6 +221,16 @@ describe("scanProject", () => {
     ]);
   });
 
+  it("never follows a redirect, so the key is not sent on", async () => {
+    const modes = new Set<string | undefined>();
+    const fetchImpl: FetchLike = async (_url, init) => {
+      modes.add(init?.redirect);
+      return { status: 404, ok: false, headers: { get: () => null }, text: async () => "" };
+    };
+    await scanProject({ url: "https://x.supabase.co", token: "sb_publishable_abc", fetch: fetchImpl });
+    expect([...modes]).toEqual(["error"]);
+  });
+
   it("degrades gracefully when REST is unreachable", async () => {
     const fetchImpl: FetchLike = async () => {
       throw new Error("network blocked");

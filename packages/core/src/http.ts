@@ -50,6 +50,9 @@ export async function request(
       headers,
       body: options.body,
       signal: controller.signal,
+      // The key rides in the `apikey` header, which fetch keeps on a
+      // cross-origin redirect. Never follow one.
+      redirect: "error",
     });
     const text = await resp.text();
     let data: unknown = text;
