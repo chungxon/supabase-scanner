@@ -9,8 +9,8 @@
 
 ### Added
 
-- **Web**: a theme button (Auto / Light / Dark) on both pages. Auto follows the
-  OS; a picked theme is remembered and applied before first paint.
+- **Web**: a light / dark theme button on both pages. The first visit follows
+  the OS; a pick is remembered and applied before first paint.
 
 ## 0.2.0 (2026-11-29)
 

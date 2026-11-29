@@ -80,13 +80,16 @@ body {
   position: absolute;
   top: 12px;
   right: 16px;
-  padding: 4px 10px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 1rem;
+  line-height: 1;
   cursor: pointer;
 }
 .theme-toggle:hover { color: var(--text); border-color: var(--link); }
