@@ -5,9 +5,9 @@ export const STDIN_WAIT_MS = 5000;
 
 /**
  * Reads a key piped on stdin without hanging on a pipe that never closes
- * (some CI runners, a slow or stuck producer). Resolves with the text at the
- * first newline (a key is one line), when the stream ends, or when `waitMs`
- * passes. Resolves null when nothing arrived.
+ * (some CI runners, a slow or stuck producer). Stops at the first newline (a
+ * key is one line), when the stream ends, or when `waitMs` passes, and
+ * resolves with the first line. Resolves null when nothing arrived.
  */
 export function readKeyFromStream(
   stream: Readable,
@@ -23,7 +23,7 @@ export function readKeyFromStream(
       stream.off("end", finish);
       stream.off("error", finish);
       stream.pause();
-      const value = text();
+      const value = text().split(/\r?\n/, 1)[0] ?? "";
       resolve(value === "" ? null : value);
     };
     const onData = (chunk: Buffer | string) => {

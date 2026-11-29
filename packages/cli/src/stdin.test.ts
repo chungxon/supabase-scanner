@@ -15,7 +15,14 @@ describe("readKeyFromStream", () => {
     const p = readKeyFromStream(s, 1000);
     s.write("sb_publishable_abc\n");
     // Never ended: must not hang.
-    expect(await p).toBe("sb_publishable_abc\n");
+    expect(await p).toBe("sb_publishable_abc");
+  });
+
+  it("keeps only the first line when more arrives in the same chunk", async () => {
+    const s = new PassThrough();
+    const p = readKeyFromStream(s, 1000);
+    s.write("sb_publishable_abc\r\nsomething else\n");
+    expect(await p).toBe("sb_publishable_abc");
   });
 
   it("gives up with null when nothing arrives in time", async () => {
