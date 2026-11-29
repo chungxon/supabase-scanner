@@ -11,6 +11,8 @@ import { normalizeUrl } from "./util.js";
 import { analyzeKey } from "./checks/analyzeKey.js";
 import { enumerateTables } from "./checks/enumerateTables.js";
 import { checkRls } from "./checks/rls.js";
+import { checkStorage } from "./checks/storage.js";
+import { checkAuth } from "./checks/auth.js";
 
 export interface ScanInput {
   url: string;
@@ -61,6 +63,9 @@ export async function scanProject(input: ScanInput): Promise<ScanReport> {
   if (enumResult.toCheck.length > 0) {
     findings.push(...(await checkRls(ctx, enumResult.toCheck, keyInfo.role)));
   }
+
+  findings.push(...(await checkStorage(ctx, keyInfo.role)));
+  findings.push(...(await checkAuth(ctx, keyInfo.role)));
 
   return {
     baseUrl: ctx.baseUrl,

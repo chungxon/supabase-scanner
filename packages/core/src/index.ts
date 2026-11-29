@@ -10,7 +10,7 @@ export type { Severity, Finding, FetchLike, ScanContext } from "./types.js";
 export { SEVERITY_RANK } from "./types.js";
 
 export type { KeyType, KeyInfo } from "./keys.js";
-export { classifyApiKey, decodeJwtPayload, decodeJwtHeader } from "./keys.js";
+export { classifyApiKey, decodeJwtPayload, decodeJwtHeader, isPublicRole } from "./keys.js";
 
 export {
   SENSITIVE_COLUMN_PATTERNS,
@@ -32,6 +32,8 @@ export { analyzeKey } from "./checks/analyzeKey.js";
 export { enumerateTables, cleanTableNames } from "./checks/enumerateTables.js";
 export type { EnumerateResult } from "./checks/enumerateTables.js";
 export { checkRls } from "./checks/rls.js";
+export { checkStorage } from "./checks/storage.js";
+export { checkAuth } from "./checks/auth.js";
 
 export { scanProject } from "./scan.js";
 export type { ScanInput, ScanReport } from "./scan.js";

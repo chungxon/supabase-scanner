@@ -80,3 +80,13 @@ export function classifyApiKey(token: string): KeyInfo {
   }
   return { keyType: "unknown", role: "unknown" };
 }
+
+/**
+ * Whether a role is a public/limited one that should not reach protected data.
+ * The single source of truth for severity gating across the checks: a key that
+ * is NOT public (service_role or an elevated role) can read broadly by design,
+ * so the same access is a finding for a public key and expected for the rest.
+ */
+export function isPublicRole(role: string): boolean {
+  return role === "anon" || role === "authenticated" || role === "unknown";
+}
