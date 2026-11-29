@@ -1,6 +1,6 @@
 {
   "name": "@supabase-scanner/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "BSD-3-Clause",
   "description": "Local MCP server exposing the Supabase scanner as a tool.",
   "type": "module",
