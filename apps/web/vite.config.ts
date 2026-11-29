@@ -26,9 +26,15 @@ function cspOnBuild(): Plugin {
     name: "csp-on-build",
     apply: "build",
     transformIndexHtml(html) {
+      // Right after the charset, so the policy is in force before any script
+      // or stylesheet tag is parsed. A meta CSP does not cover tags above it.
+      const charset = '<meta charset="UTF-8" />';
+      if (!html.includes(charset)) {
+        throw new Error("csp-on-build: no charset meta to anchor the CSP to");
+      }
       return html.replace(
-        "</head>",
-        `  <meta http-equiv="Content-Security-Policy" content="${CSP}">\n</head>`,
+        charset,
+        `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
       );
     },
   };

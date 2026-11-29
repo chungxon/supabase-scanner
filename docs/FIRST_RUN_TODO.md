@@ -22,10 +22,14 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
       to use the final `https://` URL.
 - [ ] **Web: `frame-ancestors` in a meta CSP is ignored** by browsers. Send it
       as a header from the host (or `X-Frame-Options: DENY`) if clickjacking
-      matters for the scan page.
-- [ ] **Spike, browser side.** Node results are in `SAAS_ARCHITECTURE.md`
-      step 1. Still to check from the web page: CORS on the probe requests
-      and on storage and auth endpoints.
+      matters for the scan page. GitHub Pages cannot set custom headers, so
+      this needs a host that can (Cloudflare Pages `_headers`, Netlify,
+      Vercel) or a proxy in front. Low risk today: the page holds no session
+      and a framed page cannot read what the user types. (2026-11-29: the
+      meta CSP now sits right after the charset, before any script tag.)
+- [x] **Spike, browser side.** Done 2026-11-29 from the web page against two
+      owned projects: no CORS block on REST, auth settings, storage list, or
+      admin endpoints. Results in `SAAS_ARCHITECTURE.md` step 1.
 - [ ] **Limits of a public-key scan, to show in the report.** It cannot see
       RPC (function) grants, `verify_jwt` on edge functions, or storage
       policies. A clean scan should say so, not read as "secure".
