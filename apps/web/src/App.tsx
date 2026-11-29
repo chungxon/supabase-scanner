@@ -124,6 +124,9 @@ export function App() {
   return (
     <main className="app">
       <header className="hero">
+        <p className="small">
+          <a href="./">← Home</a>
+        </p>
         <h1>Supabase Security Scanner</h1>
         <p className="muted">
           Scan a project you own for exposed keys, missing RLS, and data

@@ -1,5 +1,9 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
+const root = dirname(fileURLToPath(import.meta.url));
 
 /**
  * The scan runs entirely in the browser. A strict CSP makes the promise
@@ -31,8 +35,18 @@ function cspOnBuild(): Plugin {
 }
 
 export default defineConfig({
+  // Relative base so assets resolve under any GitHub Pages project path.
+  base: "./",
   plugins: [react(), cspOnBuild()],
   build: {
     target: "es2022",
+    rollupOptions: {
+      input: {
+        // Landing page and the scanner app are separate HTML entries (MPA),
+        // so no client-side router or 404 fallback is needed on static hosting.
+        main: resolve(root, "index.html"),
+        app: resolve(root, "app.html"),
+      },
+    },
   },
 });
