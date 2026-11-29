@@ -33,7 +33,9 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
 - [x] **Spike, browser side.** Done 2026-11-29 from the web page against two
       owned projects: no CORS block on REST, auth settings, storage list, or
       admin endpoints. Results in `SAAS_ARCHITECTURE.md` step 1.
-- [ ] **Limits of a public-key scan, to show in the report.** It cannot see
+- [x] **Limits of a public-key scan, to show in the report.** Done
+      2026-11-29: `SCAN_LIMITS` in core, shown by web, CLI, MCP and the AI
+      prompt (hidden when the target was unreachable). It cannot see
       RPC (function) grants, `verify_jwt` on edge functions, or storage
       policies. A clean scan should say so, not read as "secure".
 

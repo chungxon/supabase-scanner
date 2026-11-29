@@ -3,6 +3,7 @@ import {
   scanProject,
   classifyApiKey,
   formatForAI,
+  scanLimits,
   SEVERITY_RANK,
   type FetchLike,
   type Finding,
@@ -53,6 +54,21 @@ function AiExport({ report }: { report: ScanReport }) {
         {open ? "Hide preview" : "Preview"}
       </button>
       {open && <pre className="ai-preview">{prompt}</pre>}
+    </section>
+  );
+}
+
+function Limits({ report }: { report: ScanReport }) {
+  const limits = scanLimits(report);
+  if (limits.length === 0) return null;
+  return (
+    <section className="limits">
+      <div className="finding-title">Not covered by this scan</div>
+      <ul className="muted small">
+        {limits.map((limit) => (
+          <li key={limit}>{limit}</li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -116,6 +132,8 @@ function ReportView({ report }: { report: ScanReport }) {
           </li>
         ))}
       </ul>
+
+      <Limits report={report} />
 
       <AiExport report={report} />
     </section>

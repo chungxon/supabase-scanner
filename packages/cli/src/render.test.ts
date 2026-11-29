@@ -36,6 +36,12 @@ describe("renderText", () => {
     expect(out).not.toContain("\u001b[");
   });
 
+  it("lists what the scan cannot see after the findings", () => {
+    const out = renderText(report, { color: false });
+    expect(out).toContain("Not covered by this scan:");
+    expect(out.indexOf("Not covered")).toBeGreaterThan(out.indexOf("[INFO]"));
+  });
+
   it("sorts the most severe finding first", () => {
     const out = renderText(report, { color: false });
     expect(out.indexOf("[HIGH]")).toBeLessThan(out.indexOf("[INFO]"));

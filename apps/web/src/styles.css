@@ -267,6 +267,14 @@ a.scan { text-decoration: none; display: inline-block; }
 .lcard-title { font-weight: 600; margin-bottom: 6px; }
 .lcard p { margin: 0; }
 
+/* What the scan cannot see */
+.limits {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.limits ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+
 /* AI export block on the report */
 .ai-export {
   margin-top: 20px;

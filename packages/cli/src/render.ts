@@ -1,7 +1,7 @@
 /** Text and JSON renderers for a scan report. Pure: they return strings. */
 
 import type { Finding, ScanReport, Severity } from "@supabase-scanner/core";
-import { SEVERITY_RANK } from "@supabase-scanner/core";
+import { SEVERITY_RANK, scanLimits } from "@supabase-scanner/core";
 
 const ANSI = {
   reset: "\u001b[0m",
@@ -88,6 +88,13 @@ export function renderText(report: ScanReport, opts: RenderOptions): string {
     }
   }
   lines.push("");
+
+  const limits = scanLimits(report);
+  if (limits.length > 0) {
+    lines.push(b("Not covered by this scan:"));
+    for (const limit of limits) lines.push(dim(`  - ${limit}`));
+    lines.push("");
+  }
 
   return lines.join("\n");
 }

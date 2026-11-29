@@ -134,6 +134,25 @@ describe("formatForAI", () => {
     expect(out).not.toContain("user:pass");
   });
 
+  it("lists what the scan cannot see, but not when the target was unreachable", () => {
+    expect(formatForAI(report())).toContain("## What this scan cannot see");
+    expect(formatForAI(report())).toContain("Edge Functions");
+    const out = formatForAI(
+      report({
+        overall: "INFO",
+        findings: [
+          {
+            ruleId: "scan.target_unreachable",
+            severity: "INFO",
+            category: "Scan",
+            title: "Target not reachable, so the scan could not run",
+          },
+        ],
+      }),
+    );
+    expect(out).not.toContain("What this scan cannot see");
+  });
+
   it("orders a mix of severities and keeps ties in input order", () => {
     const out = formatForAI(
       report({

@@ -14,12 +14,21 @@
 - **Web**: a Privacy & Terms page, linked from every footer.
 - `SECURITY.md` for private vulnerability reports, and a `license` field in
   every `package.json`.
+- **All surfaces**: the report lists what a public-key scan cannot see (writes,
+  signed-in access, RPC grants, Edge Function JWT checks, storage writes,
+  tables it could not name), so a clean scan does not read as "secure".
+  `scanLimits()` in `packages/core`.
 
 ### Fixed
 
 - The "key never reaches any server" wording was inexact: the key goes to the
   Supabase project being scanned. The web pages and README now say "only to
   your own project, never to us".
+- **CLI**: no longer hangs when stdin is an open pipe that never closes. The
+  key is read up to the first newline, the end, or 5 seconds.
+- A refused redirect (an `http://` URL, a custom domain) now says so and asks
+  for the final `https://` URL, instead of reading like a network error.
+- **Web**: the CSP meta tag now comes first in `<head>`, before any script.
 
 ## 0.2.0 (2026-11-29)
 

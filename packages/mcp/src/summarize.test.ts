@@ -25,4 +25,10 @@ describe("summarize", () => {
     expect(text).toContain("Overall: CRITICAL");
     expect(text.indexOf("[CRITICAL]")).toBeLessThan(text.indexOf("[INFO]"));
   });
+
+  it("ends with what the scan cannot see", () => {
+    const text = summarize(report);
+    expect(text).toContain("Not covered by this scan:");
+    expect(text.indexOf("Not covered")).toBeGreaterThan(text.indexOf("[INFO]"));
+  });
 });

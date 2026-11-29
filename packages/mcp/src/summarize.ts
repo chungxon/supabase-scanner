@@ -1,7 +1,7 @@
 /** Compact text summary of a scan report for an MCP tool result. */
 
 import type { ScanReport, Severity } from "@supabase-scanner/core";
-import { SEVERITY_RANK } from "@supabase-scanner/core";
+import { SEVERITY_RANK, scanLimits } from "@supabase-scanner/core";
 
 export function summarize(report: ScanReport): string {
   const counts: Record<Severity, number> = {
@@ -25,6 +25,11 @@ export function summarize(report: ScanReport): string {
   ];
   for (const f of sorted) {
     lines.push(`- [${f.severity}] ${f.title}`);
+  }
+  const limits = scanLimits(report);
+  if (limits.length > 0) {
+    lines.push("", "Not covered by this scan:");
+    for (const limit of limits) lines.push(`- ${limit}`);
   }
   return lines.join("\n");
 }
