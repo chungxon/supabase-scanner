@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Web**: the Supabase palette (green accent, near-black dark mode). Links and
+  focus rings use a darker green on light so they pass WCAG AA.
+
+### Added
+
+- **Web**: a theme button (Auto / Light / Dark) on both pages. Auto follows the
+  OS; a picked theme is remembered and applied before first paint.
+
 ## 0.2.0 (2026-11-29)
 
 ### Added
