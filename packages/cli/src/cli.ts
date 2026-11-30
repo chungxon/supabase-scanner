@@ -7,7 +7,7 @@
  */
 
 import { createRequire } from "node:module";
-import { scanProject, type FetchLike, type ScanReport } from "@supabase-scanner/core";
+import { scanProject, type FetchLike, type ScanReport } from "@supabase-scan/core";
 import { renderText, renderJson } from "./render.js";
 import { parseArgs } from "./args.js";
 import { readKeyFromStream, STDIN_WAIT_MS } from "./stdin.js";

@@ -1,8 +1,24 @@
 {
-  "name": "@supabase-scanner/cli",
+  "name": "supabase-scan",
   "version": "0.3.0",
   "license": "BSD-3-Clause",
-  "description": "Command-line Supabase security scanner.",
+  "description": "Security scanner for Supabase projects: exposed keys, missing RLS, data exposure. Not affiliated with Supabase Inc.",
+  "keywords": [
+    "supabase",
+    "security",
+    "scanner",
+    "rls",
+    "row-level-security",
+    "audit",
+    "cli"
+  ],
+  "homepage": "https://sown-oss.github.io/supabase-security-scanner/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sown-oss/supabase-security-scanner.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/sown-oss/supabase-security-scanner/issues",
   "type": "module",
   "bin": {
     "supabase-scan": "./dist/cli.js"
@@ -10,15 +26,16 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsup src/cli.ts --format esm --clean",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@supabase-scanner/core": "workspace:*"
-  },
   "devDependencies": {
+    "@supabase-scan/core": "workspace:*",
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",

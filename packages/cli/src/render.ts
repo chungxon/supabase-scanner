@@ -1,7 +1,7 @@
 /** Text and JSON renderers for a scan report. Pure: they return strings. */
 
-import type { Finding, ScanReport, Severity } from "@supabase-scanner/core";
-import { SEVERITY_RANK, scanLimits } from "@supabase-scanner/core";
+import type { Finding, ScanReport, Severity } from "@supabase-scan/core";
+import { SEVERITY_RANK, scanLimits } from "@supabase-scan/core";
 
 const ANSI = {
   reset: "\u001b[0m",

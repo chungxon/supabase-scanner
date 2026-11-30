@@ -5,7 +5,7 @@
  * into it) send the key to any host.
  */
 
-import { normalizeUrl } from "@supabase-scanner/core";
+import { normalizeUrl } from "@supabase-scan/core";
 
 export const URL_ENV = "SUPABASE_SCAN_URL";
 

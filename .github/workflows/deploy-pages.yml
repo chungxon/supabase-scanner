@@ -35,8 +35,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The web build reads core's built output, so core builds first.
-      - run: pnpm --filter @supabase-scanner/core build
-      - run: pnpm --filter @supabase-scanner/web build
+      - run: pnpm --filter @supabase-scan/core build
+      - run: pnpm --filter @supabase-scan/web build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { ScanReport } from "@supabase-scanner/core";
+import type { ScanReport } from "@supabase-scan/core";
 import { summarize } from "./summarize.js";
 
 const report: ScanReport = {

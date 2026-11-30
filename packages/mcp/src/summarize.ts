@@ -1,7 +1,7 @@
 /** Compact text summary of a scan report for an MCP tool result. */
 
-import type { ScanReport, Severity } from "@supabase-scanner/core";
-import { SEVERITY_RANK, scanLimits } from "@supabase-scanner/core";
+import type { ScanReport, Severity } from "@supabase-scan/core";
+import { SEVERITY_RANK, scanLimits } from "@supabase-scan/core";
 
 export function summarize(report: ScanReport): string {
   const counts: Record<Severity, number> = {

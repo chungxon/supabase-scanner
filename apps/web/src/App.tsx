@@ -9,7 +9,7 @@ import {
   type Finding,
   type ScanReport,
   type Severity,
-} from "@supabase-scanner/core";
+} from "@supabase-scan/core";
 import { ThemeToggle } from "./ThemeToggle";
 
 type Status = "idle" | "scanning" | "done" | "error";

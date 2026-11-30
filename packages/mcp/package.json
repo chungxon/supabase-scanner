@@ -1,8 +1,23 @@
 {
-  "name": "@supabase-scanner/mcp",
+  "name": "supabase-scan-mcp",
   "version": "0.3.0",
   "license": "BSD-3-Clause",
-  "description": "Local MCP server exposing the Supabase scanner as a tool.",
+  "description": "Local MCP server that security-scans a Supabase project. Not affiliated with Supabase Inc.",
+  "keywords": [
+    "supabase",
+    "security",
+    "scanner",
+    "rls",
+    "mcp",
+    "model-context-protocol"
+  ],
+  "homepage": "https://sown-oss.github.io/supabase-security-scanner/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sown-oss/supabase-security-scanner.git",
+    "directory": "packages/mcp"
+  },
+  "bugs": "https://github.com/sown-oss/supabase-security-scanner/issues",
   "type": "module",
   "bin": {
     "supabase-scan-mcp": "./dist/server.js"
@@ -10,6 +25,9 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsup src/server.ts --format esm --clean",
     "test": "vitest run",
@@ -17,10 +35,10 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
-    "@supabase-scanner/core": "workspace:*",
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@supabase-scan/core": "workspace:*",
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",

@@ -1,5 +1,5 @@
 /**
- * @supabase-scanner/core
+ * @supabase-scan/core
  *
  * The detection engine. Pure and fetch-injected so the exact same code runs in
  * the CLI, the MCP server, and the browser. Checks return structured findings;

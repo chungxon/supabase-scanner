@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { scanProject, type FetchLike } from "@supabase-scanner/core";
+import { scanProject, type FetchLike } from "@supabase-scan/core";
 import { summarize } from "./summarize.js";
 import { resolveTarget, URL_ENV } from "./target.js";
 
@@ -26,7 +26,7 @@ const { version } = createRequire(import.meta.url)("../package.json") as {
 };
 
 const server = new McpServer({
-  name: "supabase-scanner",
+  name: "supabase-security-scanner",
   version,
 });
 

@@ -2,7 +2,7 @@
 // locked-down one. Every request to *.supabase.co is answered here from the
 // fixtures below, so no real project, key or network is involved.
 //
-// Usage (see README.md): start `pnpm --filter @supabase-scanner/web dev`,
+// Usage (see README.md): start `pnpm --filter @supabase-scan/web dev`,
 // then `node apps/web/demo/record.mjs`. Needs Google Chrome and ffmpeg.
 // Writes demo/out/scan-demo.mp4 and poster.png (a still of the first report).
 

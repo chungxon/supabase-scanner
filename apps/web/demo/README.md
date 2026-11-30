@@ -8,7 +8,7 @@ From the repo root:
 
 ```sh
 pnpm install
-pnpm --filter @supabase-scanner/web dev --port 5173 --strictPort   # in another terminal
+pnpm --filter @supabase-scan/web dev --port 5173 --strictPort   # in another terminal
 node apps/web/demo/record.mjs
 ```
 

@@ -1,5 +1,5 @@
 {
-  "name": "@supabase-scanner/web",
+  "name": "@supabase-scan/web",
   "version": "0.3.0",
   "license": "BSD-3-Clause",
   "private": true,
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@supabase-scanner/core": "workspace:*",
+    "@supabase-scan/core": "workspace:*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
