@@ -19,4 +19,15 @@ Output in `apps/web/demo/out/` (git-ignored):
 
 Options: `DEMO_APP_URL` (default `http://localhost:5173/app.html`), `DEMO_THEME=light` (default dark).
 
-Used by the project card on chungxon.dev (its `docs/MEDIA.md` has the copy step).
+## Where it is used
+
+The landing page (`apps/web/src/Landing.tsx`) plays it, and the main README shows the poster with a link to it. After a new take, from the repo root:
+
+```sh
+cp apps/web/demo/out/scan-demo.mp4 apps/web/public/demo.mp4
+magick apps/web/demo/out/poster.png -resize 1280x800 -quality 85 apps/web/public/demo-poster.jpg
+```
+
+A GIF for the README was tried: 30 s at 800 px and 10 fps came to 9 MB, so the README links to the video instead.
+
+The project card on chungxon.dev uses the same take (its `docs/MEDIA.md` has the copy step).

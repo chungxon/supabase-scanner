@@ -313,3 +313,14 @@ a.scan { text-decoration: none; display: inline-block; }
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.demo { margin: 0; }
+.demo video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.demo figcaption { margin-top: 8px; }

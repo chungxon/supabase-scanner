@@ -11,6 +11,10 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const reducedMotion =
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
 export function Landing() {
   return (
     <main className="app landing">
@@ -31,6 +35,26 @@ export function Landing() {
           </a>
         </div>
       </header>
+
+      <section className="lsection" id="demo">
+        <figure className="demo">
+          <video
+            src="demo.mp4"
+            poster="demo-poster.jpg"
+            width={1280}
+            height={800}
+            autoPlay={!reducedMotion}
+            muted
+            loop
+            playsInline
+            controls
+            preload="metadata"
+          />
+          <figcaption className="muted small">
+            Made-up data: a leaky project, then a locked-down one.
+          </figcaption>
+        </figure>
+      </section>
 
       <section className="lsection">
         <h2>Your key stays with you</h2>

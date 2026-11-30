@@ -7,6 +7,15 @@ MCP server.
 > Authorized self-audit only. Scan projects you own or are explicitly
 > authorized to test.
 
+**Try it in the browser:** [sown-oss.github.io/supabase-security-scanner](https://sown-oss.github.io/supabase-security-scanner/)
+
+[![Demo: a leaky project, then a locked-down one, on made-up data](apps/web/public/demo-poster.jpg)](https://sown-oss.github.io/supabase-security-scanner/#demo)
+
+The demo scans two made-up projects: a leaky one (tables readable without
+RLS, sensitive columns, listable buckets, no e-mail confirmation), then a
+locked-down one. Click the image to watch it. How it is recorded:
+[`apps/web/demo/`](apps/web/demo/README.md).
+
 ## Layout
 
 ```
