@@ -1,0 +1,55 @@
+name: Publish to npm
+
+# Push a v<version> tag to publish the CLI and the MCP server. Core is bundled
+# into both, so it is not published. Auth is npm trusted publishing (OIDC): each
+# package must list this repo and workflow as a trusted publisher on npmjs.com,
+# which npm only allows once the package exists, so the first publish is manual.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          # pnpm 11 (pinned via packageManager) needs Node >= 22.13.
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm -r test
+      - name: Tag must match the package versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for p in cli mcp; do
+            v=$(node -p "require('./packages/$p/package.json').version")
+            if [ "$v" != "$tag" ]; then
+              echo "packages/$p is $v, tag is $tag"; exit 1
+            fi
+          done
+      # Trusted publishing needs npm >= 11.5.1; Node 22 ships npm 10.
+      - run: npm install -g npm@^11.5.1
+      # pnpm pack rewrites workspace: ranges; npm publish does the OIDC exchange
+      # and adds provenance.
+      - name: Publish
+        run: |
+          mkdir -p out
+          for p in cli mcp; do
+            (cd "packages/$p" && pnpm pack --pack-destination ../../out)
+          done
+          for t in out/*.tgz; do
+            npm publish "$t" --access public
+          done
