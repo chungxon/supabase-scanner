@@ -10,9 +10,17 @@
   CI. A public key that reads rows is still HIGH.
 - **RLS**: counts rows with `limit=0`, so no row is read.
 
+- **Package names**: on npm the CLI is `supabase-scan` and the MCP server
+  `supabase-scan-mcp`, the same as their commands. Internal packages use the
+  `@supabase-scan/` scope, and core is bundled into the CLI and MCP
+  builds.
+- **MCP**: the server reports its name as `supabase-security-scanner`.
+
 ### Added
 
 - **CLI**: `--version` / `-v` prints the version.
+- **npm**: CLI and MCP READMEs for npm, and a tag-triggered publish workflow
+  with provenance.
 
 ## 0.3.0 (2026-11-29)
 

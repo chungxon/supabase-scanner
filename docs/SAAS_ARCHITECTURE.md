@@ -125,6 +125,16 @@ Build later, in this order. Never store a full-access key.
       functions and realtime REST probes were dropped as false signals (see section 5). The legacy
       `scan.py` has been retired. A target-unreachable finding now collapses the per-check "could not
       reach" noise (common when a project is paused) into one line.
+- [ ] **9. npm release:** CLI as `supabase-scan`, MCP as `supabase-scan-mcp`,
+      core bundled into both (not published).
+  - [x] Rename, bundle core, npm metadata and READMEs, `publish-npm.yml` (trusted publishing).
+  - [ ] Bump every `package.json` to 0.4.0, move CHANGELOG `Unreleased` under `0.4.0 (<date>)`.
+  - [ ] First publish by hand: `npm login`, then in `packages/cli` and `packages/mcp`
+        `pnpm pack` and `npm publish <tgz> --access public`. Check both names are still free
+        (`npm view supabase-scan`, `npm view supabase-scan-mcp` give 404). The README already
+        shows `npx supabase-scan`, so publish soon.
+  - [ ] On npmjs.com, add this repo + `publish-npm.yml` as trusted publisher on both packages.
+        Later releases: bump, then push a `v<version>` tag.
 
 **Thinnest proving slice:** steps 3–6 with only key analysis + one table check, running in both CLI
 and browser from the same core. If that works, the whole shape is proven.

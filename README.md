@@ -46,17 +46,17 @@ pnpm -r typecheck   # type-check every package
 ## CLI
 
 The key comes from the `SUPABASE_SCAN_KEY` env var or stdin, never from argv.
+On npm as [`supabase-scan`](https://www.npmjs.com/package/supabase-scan).
 
 ```bash
-pnpm --filter @supabase-scanner/core build
-pnpm --filter @supabase-scanner/cli build
-
-SUPABASE_SCAN_KEY="sb_publishable_..." node packages/cli/dist/cli.js https://xxxx.supabase.co
+SUPABASE_SCAN_KEY="sb_publishable_..." npx supabase-scan https://xxxx.supabase.co
 # or
-echo "sb_publishable_..." | node packages/cli/dist/cli.js https://xxxx.supabase.co --json
+echo "sb_publishable_..." | npx supabase-scan https://xxxx.supabase.co --json
 # check your own table names too (repeatable, or --tables=a,b)
-SUPABASE_SCAN_KEY="..." node packages/cli/dist/cli.js https://xxxx.supabase.co --tables orders,invoices
+SUPABASE_SCAN_KEY="..." npx supabase-scan https://xxxx.supabase.co --tables orders,invoices
 ```
+
+From source: `pnpm -r build`, then run `node packages/cli/dist/cli.js` the same way.
 
 Options: `--json`, `--no-color`, `--timeout <ms>` (default 15000), `--tables <a,b>`.
 An unknown option is an error, so a mistyped flag is never read as the key.
@@ -66,9 +66,9 @@ Exit codes: `2` if any CRITICAL/HIGH finding, `1` if MEDIUM, `0` otherwise.
 ## Web
 
 ```bash
-pnpm --filter @supabase-scanner/core build
-pnpm --filter @supabase-scanner/web dev      # local dev server
-pnpm --filter @supabase-scanner/web build    # static build in apps/web/dist
+pnpm --filter @supabase-scan/core build
+pnpm --filter @supabase-scan/web dev      # local dev server
+pnpm --filter @supabase-scan/web build    # static build in apps/web/dist
 ```
 
 The scan runs client-side. The production build ships a strict CSP whose
@@ -82,12 +82,33 @@ Local stdio server. The key and the project are read from the server's
 arguments, so an agent cannot send the key to another host. A tool call with a
 different `url` is refused. Findings omit raw cell values.
 
-```bash
-pnpm --filter @supabase-scanner/core build
-pnpm --filter @supabase-scanner/mcp build
-# configure your MCP client to run: node packages/mcp/dist/server.js
-# with SUPABASE_SCAN_KEY and SUPABASE_SCAN_URL set in its environment
+On npm as [`supabase-scan-mcp`](https://www.npmjs.com/package/supabase-scan-mcp).
+Add it to your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "supabase-scan": {
+      "command": "npx",
+      "args": ["-y", "supabase-scan-mcp"],
+      "env": {
+        "SUPABASE_SCAN_URL": "https://xxxx.supabase.co",
+        "SUPABASE_SCAN_KEY": "sb_publishable_..."
+      }
+    }
+  }
+}
 ```
+
+From source: `pnpm -r build`, then set `command` to `node` and `args` to the
+absolute path of `packages/mcp/dist/server.js`.
+
+## Release
+
+The CLI and MCP packages bundle core, so only those two go to npm. Bump the
+version in every `package.json`, move the CHANGELOG `Unreleased` notes under it,
+then push a `v<version>` tag: `.github/workflows/publish-npm.yml` publishes both
+with provenance.
 
 ## What it checks
 
@@ -111,3 +132,6 @@ so those REST probes were false signals.
 
 For authorized security testing only. Unauthorized scanning may violate terms of
 service and applicable laws.
+
+Not affiliated with or endorsed by Supabase Inc. Supabase is a trademark of
+Supabase Inc.
