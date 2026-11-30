@@ -43,13 +43,17 @@ jobs:
       # Trusted publishing needs npm >= 11.5.1; Node 22 ships npm 10.
       - run: npm install -g npm@^11.5.1
       # pnpm pack rewrites workspace: ranges; npm publish does the OIDC exchange
-      # and adds provenance.
+      # and adds provenance. A version already on npm (e.g. published by hand)
+      # is skipped, so re-running a tag does not fail.
       - name: Publish
         run: |
           mkdir -p out
           for p in cli mcp; do
+            name=$(node -p "require('./packages/$p/package.json').name")
+            if npm view "$name@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+              echo "$name@${GITHUB_REF_NAME#v} is already on npm, skipping"
+              continue
+            fi
             (cd "packages/$p" && pnpm pack --pack-destination ../../out)
-          done
-          for t in out/*.tgz; do
-            npm publish "$t" --access public
+            npm publish out/"$name"-*.tgz --access public
           done
