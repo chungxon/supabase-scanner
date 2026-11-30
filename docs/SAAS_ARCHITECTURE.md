@@ -133,6 +133,8 @@ Build later, in this order. Never store a full-access key.
         browser auth link, so run it in a real terminal (or under `script -q /dev/null`).
   - [ ] On npmjs.com, add this repo + `publish-npm.yml` as trusted publisher on both packages
         (package Settings > Trusted publishing). Later releases: bump, then push a `v<version>` tag.
+  - [ ] Optional, waiting on the owner: an npm version badge in the README, and repo topics
+        `rls`, `row-level-security`, `mcp-server`.
 
 **Thinnest proving slice:** steps 3–6 with only key analysis + one table check, running in both CLI
 and browser from the same core. If that works, the whole shape is proven.
