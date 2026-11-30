@@ -1,7 +1,10 @@
 /**
- * Row Level Security check. For each table, one request with `count=exact`
- * returns the total row count in the `Content-Range` header without fetching
- * rows.
+ * Row Level Security check. For each table, one request with `limit=0` and
+ * `count=exact` returns the total row count in the `Content-Range` header
+ * (a star, a slash, then the count) and an empty body, so no row is read.
+ * Checked on 2026-11-30 against a hosted project: a readable table with 10
+ * rows answered 206 with a count of 10 and `[]`, a denied one 401, the same
+ * as without the limit.
  *
  * The real signal is: can a public/limited key read rows at all from a table
  * that should be protected? A service_role key bypasses RLS entirely, so for it
@@ -32,8 +35,8 @@ export async function checkRls(
   const publicKey = role === "anon" || role === "authenticated" || role === "unknown";
 
   for (const table of tables) {
-    const res = await request(ctx, `/rest/v1/${encodeURIComponent(table)}?select=*`, {
-      headers: { Prefer: "count=exact", Range: "0-0" },
+    const res = await request(ctx, `/rest/v1/${encodeURIComponent(table)}?select=*&limit=0`, {
+      headers: { Prefer: "count=exact" },
     });
 
     if (res.status === null) {

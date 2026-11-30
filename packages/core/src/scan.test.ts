@@ -49,10 +49,10 @@ describe("scanProject", () => {
         };
       }
       if (url.includes("/rest/v1/users?select=*")) {
-        return { status: 206, headers: { "Content-Range": "0-0/1500" } };
+        return { status: 206, headers: { "Content-Range": "*/1500" }, body: "[]" };
       }
       if (url.includes("/rest/v1/profiles?select=*")) {
-        return { status: 206, headers: { "Content-Range": "0-0/0" } };
+        return { status: 206, headers: { "Content-Range": "*/0" }, body: "[]" };
       }
       return { status: 404 };
     });
@@ -74,6 +74,33 @@ describe("scanProject", () => {
     expect(byRule.get("rls.public_read")?.evidence).toEqual({ rows: 1500, table: "users" });
     expect(byRule.get("rls.table_empty_or_protected")?.severity).toBe("OK");
     expect(report.overall).toBe("HIGH");
+  });
+
+  it("counts rows with limit=0, so the RLS check reads no row", async () => {
+    const token = makeJwt({ role: "anon" });
+    const counts: { url: string; range: boolean }[] = [];
+    const fetchImpl: FetchLike = async (url, init) => {
+      if (init?.headers?.Prefer === "count=exact") {
+        counts.push({ url, range: Object.keys(init.headers).some((k) => k.toLowerCase() === "range") });
+      }
+      const spec = url.endsWith("/rest/v1/");
+      return {
+        status: spec ? 200 : 206,
+        ok: true,
+        headers: { get: (name: string) => (!spec && name.toLowerCase() === "content-range" ? "*/3" : null) },
+        text: async () => (spec ? JSON.stringify({ definitions: { users: {} } }) : "[]"),
+      };
+    };
+
+    const report = await scanProject({ url: "myproject.supabase.co", token, fetch: fetchImpl });
+
+    expect(counts).toEqual([
+      { url: "https://myproject.supabase.co/rest/v1/users?select=*&limit=0", range: false },
+    ]);
+    expect(report.findings.find((f) => f.ruleId === "rls.public_read")?.evidence).toEqual({
+      rows: 3,
+      table: "users",
+    });
   });
 
   it("flags sensitive column names from the spec on a publicly readable table only", async () => {
@@ -136,9 +163,7 @@ describe("scanProject", () => {
         case "user":
           return miss("Perhaps you meant the table 'public.user_security'");
         case "clipboard_events":
-          return url.includes("limit=0")
-            ? { status: 200, body: "[]" }
-            : { status: 206, headers: { "Content-Range": "*/0" }, body: "[]" };
+          return { status: 206, headers: { "Content-Range": "*/0" }, body: "[]" };
         default:
           return miss();
       }

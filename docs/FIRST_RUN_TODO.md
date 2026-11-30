@@ -13,16 +13,15 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
       row is read for it, so a hidden spec means no column check.
       `includeSamples` was in use after all (masked auth and storage samples).
       `rules/values.ts` stays exported but unused: it would need row values.
-- [ ] **The RLS count request returns one real row.** `rls.ts` sends
-      `select=*` with `Range: 0-0`, so the body carries row 0 although only the
-      `Content-Range` count is used. Try `HEAD` (or `select=` with no columns)
-      against a live project before switching, then say "no rows are read".
-      Lead: supabase-js `select("*", { count: "exact", head: true })` sends
-      `HEAD`, so hosted Supabase should allow it from browsers too. Not
-      switched blind on 2026-11-29: if `HEAD` misbehaves anywhere, an exposed
-      table would read as "not readable". Check with an owned project's anon
-      key that `HEAD` returns 200/206 with `Content-Range` for a readable
-      table and 401 for a denied one (CLI and web), then switch `rls.ts`.
+- [x] **The RLS count request returns one real row.** Done 2026-11-30:
+      `rls.ts` now sends `select=*&limit=0` with `count=exact`, the request the
+      table probe already used. Checked against two owned hosted projects with
+      their public keys: a readable 10-row table answered 206, a count of 10 in
+      `Content-Range` and `[]` (the old request returned 130 bytes, one row).
+      Denied tables answered 401 to the old `Range: 0-0` GET, to `HEAD` and to
+      `limit=0`. `HEAD` also worked from Node (200, count in `Content-Range`),
+      but was not tried from a browser, so `limit=0` was picked. Before, the
+      request was `select=*` with `Range: 0-0`, whose body carried row 0.
 - [x] **CLI can hang on stdin.** Fixed 2026-11-29: stdin is read until the
       first newline, the end, or 5s (`packages/cli/src/stdin.ts`). With no `SUPABASE_SCAN_KEY` and stdin an
       open pipe that never closes (some CI runners, `cmd | supabase-scan`
@@ -55,3 +54,7 @@ key (CLI and MCP). Fixed already: table discovery without the OpenAPI spec
 - `tables.name_hint` (LOW) on every hosted project: PostgREST's hint is
   how the probe finds real names. Names alone are not a leak while grants
   and RLS hold.
+- With the OpenAPI spec hidden, each readable table gets two requests to the
+  same URL: the probe in `enumerateTables.ts`, then the count in `rls.ts`
+  (only that one sends `count=exact`). One extra cheap request per table, left
+  as is on 2026-11-30: merging them would tie the probe to the RLS check.
