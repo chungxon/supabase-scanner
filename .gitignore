@@ -20,3 +20,6 @@ build/
 # OS / editor
 .DS_Store
 *.log
+
+# Demo recording output (apps/web/demo/README.md)
+apps/web/demo/out/
