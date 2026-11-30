@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- **Full-access key scans** (`service_role` / `sb_secret_`): the key is INFO,
+  not CRITICAL, rows it reads are INFO, not MEDIUM, and one LOW finding says
+  RLS was not tested. Such a scan now exits 0 instead of 2, so it can run in
+  CI. A public key that reads rows is still HIGH.
+- **RLS**: counts rows with `limit=0`, so no row is read.
+
 ### Added
 
 - **CLI**: `--version` / `-v` prints the version.

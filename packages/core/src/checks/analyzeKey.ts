@@ -5,6 +5,10 @@
  * Note: an anon / publishable key is public by design, so on its own it is only
  * INFO, not a finding that inflates every scan's risk. Real risk from a public
  * key comes from what it can actually read, which later checks measure.
+ *
+ * A full-access key (service_role / sb_secret_) is INFO here too: the owner
+ * passed it to a local scan on purpose, which says nothing about the project.
+ * The RLS check adds one LOW line that its policies were not tested.
  */
 
 import type { Finding } from "../types.js";
@@ -20,10 +24,10 @@ export function analyzeKey(token: string): Finding[] {
     if (role === "service_role") {
       findings.push({
         ruleId: "key.secret_exposed",
-        severity: "CRITICAL",
+        severity: "INFO",
         category: "Key",
         title: "sb_secret_ key: full access, bypasses RLS",
-        detail: "Secret key. Never expose it publicly or ship it client-side.",
+        detail: "Secret key. Keep it server-side, never ship it client-side.",
       });
     } else {
       findings.push({
@@ -54,10 +58,10 @@ export function analyzeKey(token: string): Finding[] {
   if (role === "service_role") {
     findings.push({
       ruleId: "key.service_role_exposed",
-      severity: "CRITICAL",
+      severity: "INFO",
       category: "Key",
       title: "service_role key: bypasses Row Level Security",
-      detail: "Full database access. Never expose publicly or ship client-side.",
+      detail: "Full database access. Keep it server-side, never ship it client-side.",
     });
   } else if (role === "anon") {
     findings.push({

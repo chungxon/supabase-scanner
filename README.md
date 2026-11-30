@@ -100,7 +100,9 @@ pnpm --filter @supabase-scanner/mcp build
 | Auth | Reads public settings for disabled e-mail/phone confirmation; flags an admin endpoint reachable without `service_role`. |
 
 Every check is role-aware: access a `service_role` key has by design is INFO,
-the same access by a public key is the finding. Edge-function and realtime
+the same access by a public key is the finding. A full-access scan adds one
+LOW "RLS not tested" and exits 0. It cannot tell where the key came from, so a
+secret key found in a client bundle is your finding, not the scan's. Edge-function and realtime
 probes from the legacy scanner were dropped on purpose: `/functions/v1/` does
 not list functions (that needs the Management API) and realtime is a WebSocket,
 so those REST probes were false signals.

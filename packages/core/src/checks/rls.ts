@@ -8,11 +8,13 @@
  *
  * The real signal is: can a public/limited key read rows at all from a table
  * that should be protected? A service_role key bypasses RLS entirely, so for it
- * the check cannot assess policies and says so.
+ * the check cannot assess policies and says so (LOW, so the scan still exits 0
+ * in CI). Rows a non-public key reads are expected, so their counts are INFO.
  */
 
 import type { Finding, ScanContext } from "../types.js";
 import { request } from "../http.js";
+import { isPublicRole } from "../keys.js";
 import { parseContentRangeCount } from "../util.js";
 
 export async function checkRls(
@@ -25,14 +27,14 @@ export async function checkRls(
   if (role === "service_role") {
     findings.push({
       ruleId: "rls.service_role_bypass",
-      severity: "CRITICAL",
+      severity: "LOW",
       category: "RLS",
-      title: "service_role bypasses all RLS; policies cannot be assessed",
-      detail: "Re-run with an anon/publishable key to test actual public access.",
+      title: "Full-access key: RLS not tested",
+      detail: "Rerun with the anon or publishable key to test public access.",
     });
   }
 
-  const publicKey = role === "anon" || role === "authenticated" || role === "unknown";
+  const publicKey = isPublicRole(role);
 
   for (const table of tables) {
     const res = await request(ctx, `/rest/v1/${encodeURIComponent(table)}?select=*&limit=0`, {
@@ -91,7 +93,7 @@ export async function checkRls(
     } else {
       findings.push({
         ruleId: "rls.rows_visible",
-        severity: "MEDIUM",
+        severity: "INFO",
         category: "RLS",
         title: `${table}: ${count.toLocaleString()} row(s) visible to this key`,
         evidence: { rows: count },

@@ -19,6 +19,14 @@ describe("analyzeKey", () => {
     expect(rules(makeJwt({ role: "anon" }))).toEqual([["key.anon", "INFO"]]);
   });
 
+  it("keeps a full-access key INFO: it says nothing about the project", () => {
+    expect(rules("sb_secret_abc123")).toEqual([["key.secret_exposed", "INFO"]]);
+    const hour = Date.now() / 1000 + 3600;
+    expect(rules(makeJwt({ role: "service_role", exp: hour }))).toEqual([
+      ["key.service_role_exposed", "INFO"],
+    ]);
+  });
+
   it("flags a privileged token that never or barely expires", () => {
     expect(rules(makeJwt({ role: "authenticated" }))).toContainEqual([
       "key.no_expiry",

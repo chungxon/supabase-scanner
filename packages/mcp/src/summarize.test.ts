@@ -4,15 +4,15 @@ import { summarize } from "./summarize.js";
 
 const report: ScanReport = {
   baseUrl: "https://x.supabase.co",
-  keyInfo: { keyType: "new", role: "service_role" },
+  keyInfo: { keyType: "jwt", role: "anon" },
   tables: ["users"],
   overall: "CRITICAL",
   findings: [
     {
-      ruleId: "key.secret_exposed",
+      ruleId: "columns.sensitive_readable",
       severity: "CRITICAL",
-      category: "Key",
-      title: "sb_secret_ key: full access",
+      category: "Columns",
+      title: "users.password_hash readable by a public key",
     },
     { ruleId: "key.anon", severity: "INFO", category: "Key", title: "note" },
   ],

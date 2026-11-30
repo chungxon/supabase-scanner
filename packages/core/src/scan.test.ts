@@ -103,6 +103,27 @@ describe("scanProject", () => {
     });
   });
 
+  it("grades a full-access scan LOW: rows it reads are expected", async () => {
+    const fetchImpl = mockFetch((url) => {
+      if (url.endsWith("/rest/v1/")) {
+        return { status: 200, body: JSON.stringify({ definitions: { users: {}, orders: {} } }) };
+      }
+      if (url.includes("/rest/v1/")) {
+        return { status: 206, headers: { "Content-Range": "*/42" }, body: "[]" };
+      }
+      return { status: 404 };
+    });
+
+    const report = await scanProject({ url: "myproject.supabase.co", token: "sb_secret_abc123", fetch: fetchImpl });
+
+    const severities = (rule: string) =>
+      report.findings.filter((f) => f.ruleId === rule).map((f) => f.severity);
+    expect(severities("key.secret_exposed")).toEqual(["INFO"]);
+    expect(severities("rls.service_role_bypass")).toEqual(["LOW"]);
+    expect(severities("rls.rows_visible")).toEqual(["INFO", "INFO"]);
+    expect(report.overall).toBe("LOW");
+  });
+
   it("flags sensitive column names from the spec on a publicly readable table only", async () => {
     const token = makeJwt({ role: "anon" });
     const spec = {
