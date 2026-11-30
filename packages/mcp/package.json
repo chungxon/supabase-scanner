@@ -1,6 +1,6 @@
 {
   "name": "supabase-scan-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "BSD-3-Clause",
   "description": "Local MCP server that security-scans a Supabase project. Not affiliated with Supabase Inc.",
   "keywords": [

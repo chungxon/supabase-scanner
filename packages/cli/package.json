@@ -1,6 +1,6 @@
 {
   "name": "supabase-scan",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "BSD-3-Clause",
   "description": "Security scanner for Supabase projects: exposed keys, missing RLS, data exposure. Not affiliated with Supabase Inc.",
   "keywords": [
