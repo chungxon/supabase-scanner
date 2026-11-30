@@ -128,13 +128,11 @@ Build later, in this order. Never store a full-access key.
 - [ ] **9. npm release:** CLI as `supabase-scan`, MCP as `supabase-scan-mcp`,
       core bundled into both (not published).
   - [x] Rename, bundle core, npm metadata and READMEs, `publish-npm.yml` (trusted publishing).
-  - [ ] Bump every `package.json` to 0.4.0, move CHANGELOG `Unreleased` under `0.4.0 (<date>)`.
-  - [ ] First publish by hand: `npm login`, then in `packages/cli` and `packages/mcp`
-        `pnpm pack` and `npm publish <tgz> --access public`. Check both names are still free
-        (`npm view supabase-scan`, `npm view supabase-scan-mcp` give 404). The README already
-        shows `npx supabase-scan`, so publish soon.
-  - [ ] On npmjs.com, add this repo + `publish-npm.yml` as trusted publisher on both packages.
-        Later releases: bump, then push a `v<version>` tag.
+  - [x] 0.4.0 published by hand on 2026-11-30 (`supabase-scan`, `supabase-scan-mcp`), tag `v0.4.0`.
+        The account uses passkey 2FA (no OTP code): `npm publish` needs a TTY to print the
+        browser auth link, so run it in a real terminal (or under `script -q /dev/null`).
+  - [ ] On npmjs.com, add this repo + `publish-npm.yml` as trusted publisher on both packages
+        (package Settings > Trusted publishing). Later releases: bump, then push a `v<version>` tag.
 
 **Thinnest proving slice:** steps 3–6 with only key analysis + one table check, running in both CLI
 and browser from the same core. If that works, the whole shape is proven.
